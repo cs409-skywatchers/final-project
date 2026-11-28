@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d181d"><title>SkyWindow · Observing atlas</title>
+<link rel="stylesheet" href="./map/vendor/leaflet.css"><link rel="stylesheet" href="./map/atlas.css">
+</head>
+<body>
+<header><div class="brand"><span aria-hidden="true" class="mark">✦</span>SkyWindow</div><span class="hdrlabel">Observing atlas</span><span class="date" id="release"></span></header>
+<main>
+<aside class="sidebar"><div class="intro"><h1>Find an observing spot</h1></div>
+<form id="searchForm"><label for="origin">City or coordinates</label><div class="searchbox"><input id="origin" placeholder="Champaign, IL or 40.12, −88.24" autocomplete="off"><button type="submit">Search</button></div></form>
+<div id="cities" aria-label="Matching cities"></div>
+<div class="actions"><button id="gps">◎ Use my GPS</button><button id="reset">Reset</button></div>
+<div id="status" class="status" role="status"></div>
+<section class="filters" aria-label="Map filters"><div class="pair"><label for="bortle">Estimated Bortle<select id="bortle"><option value="9">Any class</option><option value="2">Class ≤ 2</option><option value="3">Class ≤ 3</option><option value="4">Class ≤ 4</option><option value="5">Class ≤ 5</option><option value="6">Class ≤ 6</option><option value="8">Class ≤ 8</option></select></label>
+<label for="radius">Search radius<select id="radius" disabled><option value="">Anywhere</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="150">150 km</option><option value="250">250 km</option><option value="500">500 km</option></select></label></div>
+<label class="toggle"><input id="parking" type="checkbox">Verified 24-hour observing parking</label>
+<label class="toggle"><input id="cell" type="checkbox">Service reported by park operator</label>
+<label class="toggle"><input id="testedCell" type="checkbox">Mobile test in the same map tile</label>
+<label for="carrier">Predicted outdoor cell service<select id="carrier"><option value="">All spots</option><option value="*">Any modeled carrier</option></select></label></section>
+<div id="pinPicker" hidden><button id="startPin" type="button">Choose a new spot on the map</button><div id="pinEntry" hidden><label>New spot coordinates<input id="pinCoords" placeholder="Latitude, longitude"></label><button id="confirmPin" type="button">Use coordinates</button><button id="cancelPin" type="button">Cancel</button></div></div>
+<div class="results-header"><h2>Spots in view</h2><span id="count" aria-live="polite">Loading…</span></div>
+<div id="results"></div><button id="more" hidden>Show more</button>
+</aside>
+<section class="map-shell" aria-label="Interactive US observing map"><div id="map" aria-label="Pan and zoom map"></div>
+<div class="mapcontrols"><label>Region<select id="region"><option value="lower">Contiguous US</option><option value="AK">Alaska</option><option value="HI">Hawaii</option><option value="all">All 50 states</option></select></label>
+<label>Layer<select id="layer"><option value="glow">Modeled skyglow</option><option value="bortle">Estimated Bortle</option><option value="satellite">Daily night lights</option><option value="base">Base map</option></select></label></div>
+<div class="legend" id="legend"><strong id="layerTitle">Modeled skyglow</strong><div id="ramp"></div><div id="legendLabels"><span>Darker</span><span>Brighter</span></div><div id="bandLegend" hidden></div><span id="layerNote"></span></div>
+<article id="detail" aria-label="Spot preview" hidden><button id="closeDetail" aria-label="Close spot preview">×</button><div id="detailBody"></div></article></section>
+</main><script src="./map/vendor/leaflet.js"></script><script type="module" src="./map/atlas.mjs"></script>
+</body></html>
