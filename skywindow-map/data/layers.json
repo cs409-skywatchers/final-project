@@ -1,0 +1,112 @@
+{
+  "cloudForecast": {
+    "source": "Open-Meteo",
+    "units": "percent cloud cover",
+    "cadence": "hourly forecast, requested per point",
+    "url": "https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly=cloud_cover,is_day&timezone=auto&forecast_days=3",
+    "timeZone": "Site-local time, as returned by the API",
+    "documentation": "https://open-meteo.com/en/docs"
+  },
+  "nighttimeSatellite": {
+    "source": "NASA GIBS / NOAA-20 VIIRS Black Marble (VJ146A1)",
+    "measurement": "Daily top-of-atmosphere nighttime radiance, satellite view",
+    "cadence": "daily",
+    "providerDefaultDate": "2026-11-15",
+    "layer": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
+    "capabilities": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml",
+    "wmsGetMap": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance&STYLES=&SRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=TRUE&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}",
+    "timeParameter": "Omit TIME for the provider default, or append &TIME=YYYY-MM-DD."
+  },
+  "modeledZenithSkyglow": {
+    "source": "David Lorenz, Light Pollution Atlas, derived from EOG annual VIIRS composites",
+    "year": 2025,
+    "cadence": "atlas releases",
+    "metric": "artificial / natural zenith brightness",
+    "tiles": "https://djlorenz.github.io/astronomy/image_tiles/tiles2025/tile_{z}_{x}_{y}.png",
+    "leafletOptions": {
+      "tileSize": 1024,
+      "zoomOffset": -2,
+      "minZoom": 2,
+      "maxNativeZoom": 8
+    },
+    "latitudeBounds": [
+      -65,
+      75
+    ],
+    "attributionUrl": "https://djlorenz.github.io/astronomy/lp/"
+  },
+  "estimatedBortle": {
+    "year": 2025,
+    "bands": [
+      1,
+      2,
+      3,
+      4,
+      4.5,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "colors": [
+      "#141f44",
+      "#343b78",
+      "#16649a",
+      "#158684",
+      "#55a16a",
+      "#b1ad4c",
+      "#e5a349",
+      "#df7151",
+      "#d35c89",
+      "#f2e8f0"
+    ],
+    "images": [
+      {
+        "file": "bortle-lower48.png",
+        "bounds": [
+          [
+            24,
+            -125.5
+          ],
+          [
+            50,
+            -66
+          ]
+        ],
+        "width": 1500,
+        "height": 836
+      },
+      {
+        "file": "bortle-alaska.png",
+        "bounds": [
+          [
+            50.5,
+            -190
+          ],
+          [
+            72,
+            -129
+          ]
+        ],
+        "width": 1100,
+        "height": 846
+      },
+      {
+        "file": "bortle-hawaii.png",
+        "bounds": [
+          [
+            18.5,
+            -161
+          ],
+          [
+            22.6,
+            -154.4
+          ]
+        ],
+        "width": 420,
+        "height": 279
+      }
+    ]
+  }
+}
