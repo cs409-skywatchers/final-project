@@ -2,13 +2,15 @@
 import express from 'express';
 import cors from 'cors';
 import { supabase } from './db.js';
+import cookieParser from 'cookie-parser'
 
 const app = express();
 
 // Let the React dev server (different port = different origin) call this API.
-app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173' }));
+app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173', credentials: true}));
 // Parse JSON request bodies into req.body.
 app.use(express.json());
+app.use(cookieParser());
 
 // Health check: is the server up, and can it reach the database?
 app.get('/api/health', async (_req, res) => {
