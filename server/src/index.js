@@ -13,7 +13,7 @@ app.use(express.json());
 // Health check: is the server up, and can it reach the database?
 app.get('/api/health', async (_req, res) => {
   // A trivial request to Supabase; any response (even "no tables yet") proves we're connected.
-  const { error } = await supabase.storage.listBuckets();
+  const { error } = await supabase.from('users').select('id').limit(1);
   res.json({ server: 'ok', database: error ? `error: ${error.message}` : 'ok' });
 });
 
