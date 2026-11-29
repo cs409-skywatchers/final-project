@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { supabase } from './db.js';
 import cookieParser from 'cookie-parser'
+import authRouter from './routes/auth.js'
 
 const app = express();
 
@@ -11,6 +12,7 @@ app.use(cors({ origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173', cre
 // Parse JSON request bodies into req.body.
 app.use(express.json());
 app.use(cookieParser());
+app.use('/api/auth',authRouter)
 
 // Health check: is the server up, and can it reach the database?
 app.get('/api/health', async (_req, res) => {
