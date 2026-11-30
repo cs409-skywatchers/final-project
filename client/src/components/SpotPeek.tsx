@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import type { SpotSummary } from '../api'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import NightArt from './NightArt'
-import { Close, Star } from './Icons'
+import { Close } from './Icons'
 
 /** The map's small card for the selected pin: a popup on desktop, a bottom card on a phone. */
 export default function SpotPeek({ spot, onClose }: { spot: SpotSummary; onClose?: () => void }) {
