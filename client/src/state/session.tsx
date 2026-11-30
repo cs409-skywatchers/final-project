@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { getMe, getToken, listSaved, saveSpot, setToken, unsaveSpot, type AuthResponse, type Member } from '../api'
 import { USE_MOCKS } from '../api/config'
+import { useParamUpdater } from '../lib/useParamUpdater'
 
 interface Gate { reason: string; after: () => void }
 
@@ -30,7 +31,7 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [, setParams] = useSearchParams()
+  const { params, patch } = useParamUpdater()
   const navigate = useNavigate()
   const [member, setMember] = useState<Member | null>(null)
   const [saved, setSaved] = useState<Set<string>>(new Set())
@@ -57,10 +58,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       .catch(() => setToken(null))
   }, [])
 
-  const setModal = useCallback(
-    (modal: string | null) => setParams((p) => { modal ? p.set('modal', modal) : p.delete('modal'); return p }),
-    [setParams],
-  )
+  const setModal = useCallback((modal: string | null) => patch({ modal }), [patch])
+  // What a Guest asked for runs once the Log in modal has left the URL, so it sees the final params.
+  const [pending, setPending] = useState<(() => void) | null>(null)
+  useEffect(() => {
+    if (pending && !params.get('modal')) { setPending(null); pending() }
+  }, [pending, params])
   const closeModal = useCallback(() => { setGate(null); setModal(null) }, [setModal])
 
   const setSavedState = (id: string, on: boolean) =>
@@ -91,7 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     notify("You're logged in")
     const after = gate?.after
     closeModal()
-    after?.()
+    if (after) setPending(() => after)
   }, [gate, notify, closeModal])
 
   const logout = useCallback(() => {

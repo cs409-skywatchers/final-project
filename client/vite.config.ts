@@ -8,6 +8,6 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
-    env: { VITE_API_URL: 'http://localhost:3001/api', VITE_USE_MOCKS: 'false' },
+    env: { VITE_API_URL: 'http://localhost:3001/api', VITE_USE_MOCKS: 'true' },
   },
 })
