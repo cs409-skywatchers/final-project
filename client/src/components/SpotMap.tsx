@@ -144,7 +144,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             zoomOffset={-2}
             minZoom={2}
             maxNativeZoom={8}
-            opacity={0.67}
+            opacity={theme === 'dark' ? 0.45 : 0.35} // light enough to read the base map through it
             zIndex={2} // above the base map, which is re-added on a theme switch
             attribution='Skyglow &copy; <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz</a>'
           />

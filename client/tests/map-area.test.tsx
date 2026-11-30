@@ -3,20 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from './render'
 
 const names = () => within(screen.getByRole('region', { name: 'Spots' })).getAllByRole('listitem').map((c) => within(c).getAllByRole('link')[0].textContent)
-const pill = () => screen.queryByRole('button', { name: 'Search this area' })
 
 describe('Map area', () => {
-  // Protects: panning offers "Search this area"; taking it lists the Spots in view with distances from the start; a new start returns to the distance list.
-  // Fails when the pill never appears, the list ignores the bounds, distances are re-measured from the map, or the area outlives a new start.
-  it('search this area lists the Spots in view, keeps distances from the start, and a new town search leaves it', async () => {
+  // Protects: moving the map lists the Spots in view with distances from the start; a new start returns to the distance list.
+  // Fails when the list ignores the bounds, distances are re-measured from the map, or the area outlives a new start.
+  it('moving the map lists the Spots in view, keeps distances from the start, and a new town search leaves it', async () => {
     const { user } = renderApp('/')
     await screen.findByText('11 dark-sky spots')
-    expect(pill()).toBeNull()
     const before = names()
     await user.click(screen.getByRole('button', { name: 'Move the map' }))
-    await user.click(screen.getByRole('button', { name: 'Search this area' }))
 
-    expect(pill()).toBeNull()
     expect(screen.getByText('3 spots in map area')).toBeVisible()
     expect(names()).toEqual(before.slice(0, 3)) // Wilborn Creek, Forrest W. Bo Wood and Sullivan Marina are the ones in view
     expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('44 mi away') // still measured from the start, as before

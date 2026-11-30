@@ -29,8 +29,7 @@ export default function Browse() {
   const [listOpen, setListOpen] = useState(true)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [snap, setSnap] = useState<Snap>('half')
-  // Where the map was moved to (offered as "Search this area"), and the area the list is limited to.
-  const [moved, setMoved] = useState<Bounds | null>(null)
+  // Once the person moves the map, the list shows the Spots in view (as on Airbnb) until a new start point.
   const [area, setArea] = useState<Bounds | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
 
@@ -57,7 +56,7 @@ export default function Browse() {
   }, [origin, dist, bortle, parking, cell, saved, inArea, version])
 
   // A new start point (a town, "Use my location") returns to the distance list.
-  useEffect(() => { setArea(null); setMoved(null) }, [origin])
+  useEffect(() => { setArea(null) }, [origin])
 
   useEffect(() => {
     if (!filtersOpen) return
@@ -128,20 +127,17 @@ export default function Browse() {
       )}
       <section className="map-pane" aria-label="Map">
         <SpotMap
-          spots={spots ?? []}
+          spots={(area ? result?.spots : spots) ?? []} // every match, so pins wait just past the edges as you pan
           center={center}
           zoom={8}
           selectedId={selectedId}
           highlightId={hoverId}
           onSelect={select}
-          onMove={setMoved}
+          onMove={setArea}
           popup={!isMobile}
           expanded={!listOpen}
           onToggleExpand={isMobile ? undefined : () => setListOpen(!listOpen)}
         />
-        {moved && (
-          <button className="search-area" onClick={() => { setArea(moved); setMoved(null) }}>Search this area</button>
-        )}
         {isMobile && selected && <div className="bottom-card"><SpotPeek spot={selected} /></div>}
       </section>
       {isMobile && (

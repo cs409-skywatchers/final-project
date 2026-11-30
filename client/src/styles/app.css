@@ -423,7 +423,7 @@ input { caret-color: var(--accent); }
 }
 
 /* Floating bars: no page has a full-width header */
-.float-bar, .float-pill, .float-back, .float-round, .round-btn, .search-area, .filter-panel { background: var(--surface); box-shadow: var(--shadow); }
+.float-bar, .float-pill, .float-back, .float-round, .round-btn, .filter-panel { background: var(--surface); box-shadow: var(--shadow); }
 .float-bar { display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 8px 0 20px; border: 1px solid var(--line); border-radius: 999px; }
 .float-pill { position: fixed; z-index: 40; top: 16px; right: 16px; display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: 999px; }
 .float-back { position: fixed; z-index: 40; top: 22px; left: 24px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); color: var(--text); }
@@ -451,8 +451,6 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
 .map-btns { top: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; }
 .round-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); font-size: 22px; line-height: 1; font-weight: 500; }
 .round-btn:hover { background: var(--surface3); }
-.map-pane > .search-area { position: absolute; z-index: 500; top: 16px; left: 50%; transform: translateX(-50%); height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--line); font-weight: 700; font-size: 14px; white-space: nowrap; }
-.map-pane > .search-area:hover { background: var(--surface3); }
 .filter-panel { display: grid; gap: 18px; margin-top: 8px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 24px; }
 .fp-head { display: none; }
 .fp-row h2 { margin-bottom: 8px; font-size: 14px; font-weight: 700; }
@@ -478,7 +476,6 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
   .map-pane { position: absolute; inset: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
   .map-btns { display: none; }
   .skyglow-btn { top: 76px; }
-  .map-pane > .search-area { top: 124px; }
   .sheet-list { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
   .sheet-list.is-dragging { transition: none; }
   .sheet-list[data-snap='peek'] { height: 92px; }
