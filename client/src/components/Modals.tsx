@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useMatch, useSearchParams } from 'react-router'
-import { ApiError, createFieldUpdate, login, signup, type FieldUpdateKind } from '../api'
+import { useMatch, useNavigate, useSearchParams } from 'react-router'
+import { ApiError, createFieldUpdate, getToken, login, signup, type FieldUpdateKind } from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
@@ -107,11 +107,17 @@ function FieldUpdateForm() {
   const id = useMatch('/spots/:id')?.params.id
   const spotId = id
   const { spot } = useSpotDetail(spotId)
-  const { closeModal, refresh, notify } = useSession()
+  const { closeModal, refresh, notify, requireLogin } = useSession()
+  const navigate = useNavigate()
   const [kind, setKind] = useState<FieldUpdateKind | null>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // A Guest who opens ?modal=update directly logs in first, then returns to it.
+  const guest = !getToken()
+  useEffect(() => {
+    if (guest && spotId) requireLogin('Log in to post a field update.', () => navigate(`/spots/${encodeURIComponent(spotId)}?modal=update`))
+  }, [guest, spotId, requireLogin, navigate])
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (!kind || !text.trim() || !spotId) return setError('Pick what changed and describe it.')
@@ -124,6 +130,7 @@ function FieldUpdateForm() {
       setBusy(false)
     }
   }
+  if (guest) return null
   return (
     <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
       <div className="update-spot">

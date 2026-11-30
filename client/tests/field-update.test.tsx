@@ -42,4 +42,12 @@ describe('Field updates', () => {
     expect(await screen.findByRole('dialog', { name: 'Post a field update' })).toBeVisible()
     expect(screen.getByLabelText('Describe it')).toBeVisible()
   })
+
+  it('asks a Guest who opens the update URL directly to log in first, then shows the form', async () => {
+    const { user } = renderApp(`${SPOT}?modal=update`)
+    expect(await screen.findByRole('dialog', { name: 'Log in or sign up' })).toBeVisible()
+    expect(screen.queryByLabelText('Describe it')).toBeNull()
+    await logInInModal(user)
+    expect(await screen.findByLabelText('Describe it')).toBeVisible()
+  })
 })

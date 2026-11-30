@@ -424,7 +424,7 @@ input { caret-color: var(--accent); }
 .attached-img img { width: 100%; height: 100%; object-fit: cover; }
 .attached-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 14px; }
 .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.settings .field input { height: 52px; padding: 22px 14px 4px; font-size: 14px; }
+.settings .field input { width: 100%; min-width: 0; box-sizing: border-box; height: 52px; padding: 22px 14px 4px; font-size: 14px; }
 .add-photo { height: 96px; grid-auto-flow: column; justify-content: center; gap: 10px; font-weight: 600; }
 .review-foot, .dialog-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .review-foot { padding-top: 18px; border-top: 1px solid var(--line); }
