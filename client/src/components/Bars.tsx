@@ -6,6 +6,7 @@ import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 import { useTheme } from '../state/theme'
 import { useParamUpdater } from '../lib/useParamUpdater'
+import { useIsMobile } from '../lib/useIsMobile'
 import { Back, Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
 
 export const ADD_REASON = 'Log in to add a new spot to the map.'
@@ -78,6 +79,7 @@ export function BackButton({ to }: { to: string }) {
 /** The floating bar of Browse: logo, place search, locate and whatever else the page adds (its Filters button). */
 export function SearchBar({ children }: { children?: ReactNode }) {
   const { origin, setOrigin } = useOrigin()
+  const isMobile = useIsMobile()
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
 
@@ -110,7 +112,7 @@ export function SearchBar({ children }: { children?: ReactNode }) {
       <div className="float-bar" role="group" aria-label="Search and filters">
         <Link className="brand" to="/" aria-label="skywindow"><Spark /> <span className="brand-text">skywindow</span></Link>
         <form className="search" role="search" onSubmit={search}>
-          <input aria-label="Search a town, park or coordinates" placeholder="Search a town, park or coordinates" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input aria-label="Search a town, park or coordinates" placeholder={isMobile ? 'Search a town or park' : 'Search a town, park or coordinates'} enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button type="button" className="icon-btn" aria-label="Use my location" onClick={locate}><Locate size={18} /></button>
           <button className="search-go" aria-label="Search"><Search size={18} /></button>
         </form>
