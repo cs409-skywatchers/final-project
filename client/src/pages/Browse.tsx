@@ -10,8 +10,6 @@ import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 
 const PAGE = 30
-// Central Illinois: the map opens here whatever the starting point.
-const ILLINOIS: [number, number] = [40.1, -88.6]
 
 export default function Browse() {
   const { filters, set, clear } = useFilters()
@@ -44,6 +42,7 @@ export default function Browse() {
     return () => ctl.abort()
   }, [origin, dist, bortle, parking, cell, saved, version])
 
+  const center = useMemo<[number, number]>(() => [origin.lat, origin.lng], [origin])
   const spots = result?.spots
   const selected = useMemo(() => spots?.find((s) => s.id === selectedId) ?? null, [spots, selectedId])
   const hidden = [
@@ -81,7 +80,7 @@ export default function Browse() {
         <section className="map-pane" aria-label="Map">
           <SpotMap
             spots={spots ?? []}
-            center={ILLINOIS}
+            center={center}
             zoom={8}
             selectedId={selectedId}
             onSelect={setSelectedId}

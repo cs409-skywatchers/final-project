@@ -49,7 +49,7 @@ function AccountMenu() {
 }
 
 export default function Header() {
-  const { setOrigin } = useOrigin()
+  const { origin, setOrigin } = useOrigin()
   const { requireLogin } = useSession()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
@@ -64,7 +64,7 @@ export default function Header() {
     const coords = parseCoordinates(text)
     if (coords) return setOrigin(coords)
     try {
-      const place = await geocode(text)
+      const place = await geocode(text, origin)
       if (place) setOrigin(place)
       else setMessage(`We couldn't find "${text}". Try a nearby town or coordinates like 40.1, -88.2.`)
     } catch {

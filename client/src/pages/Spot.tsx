@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, getSpot, type SpotDetail } from '../api'
 import NightArt from '../components/NightArt'
 import SpotMap from '../components/SpotMap'
-import { Back, Heart, Star } from '../components/Icons'
+import { Back, Heart, Share, Star } from '../components/Icons'
 import { useIsMobile } from '../lib/useIsMobile'
 import {
   DIRECTION_LABEL, HAZARD_LABEL, KIND_LABEL, UPDATE_KIND_LABEL, monthYear, relativeTime, spotPath,
@@ -19,7 +19,7 @@ const feeText = (free: boolean | null) => (free === true ? 'Free' : free === fal
 export default function Spot() {
   const id = useParams().id!
   const { origin } = useOrigin()
-  const { member, saved, toggleSave, requireLogin, version } = useSession()
+  const { member, saved, toggleSave, requireLogin, version, notify } = useSession()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
@@ -51,6 +51,13 @@ export default function Spot() {
   const unknown = <button className="unknown" onClick={writeReview}>Unknown: been here? Let others know</button>
   const text = (v: string | null) => v ?? unknown
   const isSaved = saved.has(id)
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: spot.name, url })
+      else { await navigator.clipboard.writeText(url); notify('Link copied') }
+    } catch { /* a dismissed share sheet is not an error */ }
+  }
   const r = spot.rating
   const answer = (v: 'yes' | 'no' | 'unknown', label: string): { mark: string; cls: string; title: ReactNode } =>
     v === 'yes' ? { mark: '✓', cls: 'hl-ok', title: label }
@@ -80,9 +87,12 @@ export default function Spot() {
           <>
             <div className="spot-top">
               <Link className="pill-btn" to="/"><Back size={18} /> All spots</Link>
+              <div className="spot-actions">
+              <button className="btn-link" onClick={share}><Share size={16} /> Share</button>
               <button className="btn-link" aria-pressed={isSaved} onClick={() => toggleSave(id)}>
                 <Heart size={16} filled={isSaved} /> {isSaved ? 'Saved' : 'Save'}
               </button>
+              </div>
             </div>
             <h1>{spot.name}</h1>
           </>

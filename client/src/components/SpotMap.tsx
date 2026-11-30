@@ -50,7 +50,7 @@ const clusterIcon = (cluster: { getChildCount(): number }) =>
 
 function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) {
   const map = useMap()
-  useEffect(() => { map.setView(center, zoom) }, [map, center, zoom])
+  useEffect(() => { map.setView(center, zoom) }, [map, center[0], center[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
