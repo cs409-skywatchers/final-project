@@ -382,9 +382,9 @@ input { caret-color: var(--accent); }
 @media (max-width: 700px) { .step-4 .add-col { width: 100%; } }
 
 /* Photos */
-.photos { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 1200px; margin: 0 auto; padding: 22px 80px 64px; box-sizing: border-box; }
+.photos { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 1280px; margin: 0 auto; padding: 22px 80px 64px; box-sizing: border-box; }
 .photos-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
-.photos-top .pill-btn { min-height: 40px; padding: 0 16px 0 10px; background: var(--surface2); font-size: 14px; }
+.photos-top .pill-btn { text-decoration: none; min-height: 40px; padding: 0 16px 0 10px; background: var(--surface2); font-size: 14px; }
 .photos h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 28px; }
 .tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 .tabs button { padding: 10px 2px 14px; font-weight: 600; font-size: 16px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -402,7 +402,7 @@ input { caret-color: var(--accent); }
 /* Review */
 .review-page { flex: 1; min-height: 0; overflow-y: auto; }
 .review-page form { max-width: 760px; margin: 0 auto; padding: 22px 28px 56px; display: grid; gap: 28px; }
-.review-page .pill-btn { justify-self: start; min-height: 40px; padding: 0 16px 0 10px; background: var(--surface2); font-size: 14px; }
+.review-page .pill-btn { text-decoration: none; justify-self: start; min-height: 40px; padding: 0 16px 0 10px; background: var(--surface2); font-size: 14px; }
 .review-spot { display: flex; align-items: center; gap: 16px; }
 .review-spot .thumb, .update-spot .thumb { position: relative; flex: none; width: 72px; height: 72px; border-radius: 12px; }
 .update-spot .thumb { width: 52px; height: 52px; }
@@ -451,4 +451,8 @@ input { caret-color: var(--accent); }
   .rate-row output { grid-column: 1 / -1; margin-top: -8px; }
   .rate-stars { gap: 8px; justify-self: end; }
   .attached { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .photos-top .pill-btn { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: 40px; }
+  .photos-top .btn { flex: none; white-space: nowrap; }
 }

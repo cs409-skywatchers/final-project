@@ -2,7 +2,6 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import { File as NodeFile } from 'node:buffer'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { handlers } from '../src/mocks/handlers'
 import { viewport } from './render'
@@ -11,7 +10,8 @@ import { viewport } from './render'
 // Forms are still read by jsdom's FormData.
 const JsdomFormData = globalThis.FormData
 const NodeFormData = (await new Response('a=1', { headers: { 'content-type': 'application/x-www-form-urlencoded' } }).formData()).constructor as typeof FormData
-globalThis.File = NodeFile as unknown as typeof File
+// The client has no Node types, hence the computed module name.
+globalThis.File = (await import(/* @vite-ignore */ ['node', 'buffer'].join(':'))).File
 globalThis.FormData = class extends NodeFormData {
   constructor(form?: HTMLFormElement) {
     super()
