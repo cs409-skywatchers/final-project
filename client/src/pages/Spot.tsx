@@ -136,7 +136,7 @@ export default function Spot() {
                   <h2>{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</h2>
                   <p className="sub-row">
                     <span>Est. Bortle {spot.estimatedBortle}</span>
-                    {r && <span>· <b>★ {r.average.toFixed(1)}</b> · <u>{r.count} reviews</u></span>}
+                    {r && <span>{' · '}<b>★ {r.average.toFixed(1)}</b> · <u>{r.count} reviews</u></span>}
                   </p>
                 </>
               )}
