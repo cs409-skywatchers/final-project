@@ -68,7 +68,7 @@ input { caret-color: var(--accent); }
 .chip select { border: 0; background: none; font-weight: 600; cursor: pointer; padding-right: 4px; outline-offset: 6px; }
 .chip select option { color: var(--text); background: var(--surface); }
 .count { margin-left: auto; padding-left: 12px; font-weight: 400; font-size: 14px; color: var(--muted); white-space: nowrap; }
-.add-spot { font-weight: 700; padding: 0 12px; min-height: 44px; border-radius: 8px; }
+.add-spot { text-decoration: none; font-weight: 700; padding: 0 12px; min-height: 44px; border-radius: 8px; }
 .hidden-note { padding: 10px 28px; background: var(--surface2); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 
 /* Browse */
@@ -144,7 +144,7 @@ input { caret-color: var(--accent); }
 .spot-actions { display: flex; gap: 4px; }
 .spot-actions .btn-link { height: 40px; padding: 0 12px; border-radius: 8px; }
 .spot-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.spot h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.015em; margin-bottom: 16px; }
+.spot h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.015em; margin-bottom: 16px; }
 .gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-auto-rows: 172px; gap: 8px; border-radius: 16px; overflow: hidden; position: relative; }
 .gallery > .tile { position: relative; overflow: hidden; display: block; }
 .gallery > .hero { grid-row: span 2; }
@@ -262,6 +262,7 @@ input { caret-color: var(--accent); }
   .m-hero .round { position: absolute; top: 16px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #222; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); z-index: 2; }
   .m-hero a.round { left: 16px; }
   .m-hero .save { right: 16px; }
+  .m-hero .share { right: 64px; }
   .m-pill { position: absolute; right: 16px; bottom: 40px; z-index: 2; padding: 5px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
   .sheet { position: relative; margin-top: -24px; padding: 28px 22px 0; border-radius: 28px 28px 0 0; background: var(--surface); }
   .spot-cols { grid-template-columns: 1fr; gap: 0; margin-top: 0; }

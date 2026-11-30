@@ -78,6 +78,7 @@ export default function Spot() {
           <div className="m-hero">
             <NightArt seed={id} band />
             <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
+            <button className="round share" aria-label="Share" onClick={share}><Share size={20} /></button>
             <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
               <Heart size={20} filled={isSaved} />
             </button>
@@ -234,7 +235,7 @@ export default function Spot() {
             </div>
           ) : (
           <aside className="aside" aria-label="At a glance">
-            <div className="aside-head"><b>Bortle {spot.estimatedBortle} est.</b><span>{feeText(spot.free)}</span></div>
+            <div className="aside-head"><span><b>Bortle {spot.estimatedBortle}</b> est.</span><span>{feeText(spot.free)}</span></div>
             <div className="status-grid">
               <div><small>Parking</small>{spot.overnightParking}</div>
               <div><small>Signal</small>{spot.cellService}</div>
