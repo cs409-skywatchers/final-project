@@ -1,3 +1,11 @@
 node_modules/
 .env
 .DS_Store
+
+# Animus (local only, not committed)
+.animus/
+GLOSSARY.md
+GLOSSARY-MAP.md
+docs/adr/
+docs/specs/
+.claude/settings.local.json
