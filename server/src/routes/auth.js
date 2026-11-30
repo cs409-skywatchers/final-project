@@ -2,7 +2,8 @@ import {Router} from 'express'
 import bcrypt from 'bcryptjs'
 import {z} from 'zod'
 import {supabase} from "../db.js";
-import {setAuthCookie} from "../auth.js";
+import {setAuthCookie, clearAuthCookie} from "../auth.js";
+import {requireAuth} from "../middleware/requireAuth.js";
 
 const router = Router()
 
@@ -64,6 +65,25 @@ router.post('/login',async (req,res) => {
     setAuthCookie(res,user.id)
     const {password_hash, ...safeUser} = user
     res.json({user: safeUser})
+})
+
+router.get('/me',requireAuth,async (req,res) => {
+    const {data: user, error} = await supabase.from('users').select('id,email,username,created_at')
+        .eq('id',req.userId).maybeSingle()
+    if (error){
+        console.error(error)
+        return res.status(500).json({error:'server_error'})
+    }
+    if (!user){
+        clearAuthCookie(res)
+        return res.status(401).json({error:'auth_required'})
+    }
+    res.json({user})
+})
+
+router.post('/logout',(_req,res) => {
+    clearAuthCookie(res)
+    res.status(204).end()
 })
 
 export default router
