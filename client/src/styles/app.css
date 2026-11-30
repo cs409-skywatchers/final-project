@@ -334,7 +334,7 @@ input { caret-color: var(--accent); }
 .done-card b { color: var(--text); font-size: 17px; }
 .done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
 @media (max-width: 700px) {
-  .add-body { flex-direction: column; justify-content: flex-start; gap: 16px; padding: 8px 20px 24px; }
+  .add-body { flex-direction: column; justify-content: flex-start; gap: 16px; padding: 28px 20px 24px; }
   .add-body h1 { font-size: 26px; }
   .add-body h1 + p { font-size: 15px; }
   .add-col, .add-col.wide, .summary { width: 100%; }
@@ -489,5 +489,5 @@ input { caret-color: var(--accent); }
   .sheet-body h1 { margin-bottom: 16px; color: var(--muted); font-size: 13px; font-weight: 500; }
   .filter-panel { position: fixed; z-index: 900; left: 0; right: 0; bottom: 0; max-height: 85%; margin: 0; overflow-y: auto; border-radius: 24px 24px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
   .photos, .review-page form { padding-top: 72px; }
-  .step-of { padding-top: 28px; }
+  .step-of { padding: 28px 0 0 68px; text-align: left; } /* clear of the account pill */
 }
