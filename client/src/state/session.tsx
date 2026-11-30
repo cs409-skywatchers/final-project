@@ -1,0 +1,123 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { getMe, getToken, listSaved, saveSpot, setToken, unsaveSpot, type AuthResponse, type Member } from '../api'
+import { USE_MOCKS } from '../api/config'
+
+interface Gate { reason: string; after: () => void }
+
+interface Session {
+  member: Member | null
+  saved: Set<string>
+  /** Changes when the Member logs in or out, so lists that depend on it reload. */
+  version: number
+  gateReason: string | null
+  toast: string | null
+  notify: (message: string) => void
+  /** Runs `after` now for a Member; otherwise opens the Log in modal with the reason and runs it after login. */
+  requireLogin: (reason: string, after: () => void) => void
+  completeLogin: (auth: AuthResponse) => Promise<void>
+  closeModal: () => void
+  logout: () => void
+  toggleSave: (spotId: string) => void
+  resetDemoData: () => Promise<void>
+}
+
+const Ctx = createContext<Session | null>(null)
+export function useSession() {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useSession needs a SessionProvider')
+  return s
+}
+
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const [, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const [member, setMember] = useState<Member | null>(null)
+  const [saved, setSaved] = useState<Set<string>>(new Set())
+  const [version, setVersion] = useState(0)
+  const [gate, setGate] = useState<Gate | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<number>(undefined)
+
+  const notify = useCallback((message: string) => {
+    setToast(message)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+  }, [])
+
+  // A stored token restores the session after a reload.
+  useEffect(() => {
+    if (!getToken()) return
+    Promise.all([getMe(), listSaved()])
+      .then(([m, s]) => {
+        setMember(m)
+        setSaved(new Set(s.spotIds))
+        setVersion((v) => v + 1)
+      })
+      .catch(() => setToken(null))
+  }, [])
+
+  const setModal = useCallback(
+    (modal: string | null) => setParams((p) => { modal ? p.set('modal', modal) : p.delete('modal'); return p }),
+    [setParams],
+  )
+  const closeModal = useCallback(() => { setGate(null); setModal(null) }, [setModal])
+
+  const setSavedState = (id: string, on: boolean) =>
+    setSaved((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n })
+
+  const persistSave = useCallback(async (id: string, on: boolean) => {
+    setSavedState(id, on)
+    try {
+      await (on ? saveSpot(id) : unsaveSpot(id))
+      if (on) notify('Saved to your list')
+    } catch {
+      setSavedState(id, !on)
+      notify('Could not update your saved spots')
+    }
+  }, [notify])
+
+  const requireLogin = useCallback((reason: string, after: () => void) => {
+    if (getToken()) return after()
+    setGate({ reason, after })
+    setModal('login')
+  }, [setModal])
+
+  const completeLogin = useCallback(async ({ token, member: m }: AuthResponse) => {
+    setToken(token)
+    setMember(m)
+    setSaved(new Set((await listSaved()).spotIds))
+    setVersion((v) => v + 1)
+    notify("You're logged in")
+    const after = gate?.after
+    closeModal()
+    after?.()
+  }, [gate, notify, closeModal])
+
+  const logout = useCallback(() => {
+    setToken(null)
+    setMember(null)
+    setSaved(new Set())
+    setVersion((v) => v + 1)
+    notify('Logged out')
+  }, [notify])
+
+  const toggleSave = useCallback((id: string) => {
+    requireLogin('Log in to save spots to your list.', () => persistSave(id, !saved.has(id)))
+  }, [requireLogin, persistSave, saved])
+
+  const resetDemoData = useCallback(async () => {
+    if (USE_MOCKS) (await import('../mocks/db')).resetDemoData()
+    setMember(null)
+    setSaved(new Set())
+    setVersion((v) => v + 1)
+    navigate('/')
+    notify('Demo data reset')
+  }, [navigate, notify])
+
+  return (
+    <Ctx.Provider value={{ member, saved, version, gateReason: gate?.reason ?? null, toast, notify, requireLogin, completeLogin, closeModal, logout, toggleSave, resetDemoData }}>
+      {children}
+    </Ctx.Provider>
+  )
+}
