@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate, useSearchParams } from 'react-router'
+import { Link, Outlet, useMatch, useNavigate, useSearchParams } from 'react-router'
 import { useSession } from '../state/session'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { Heart, Plus, Search, User } from './Icons'
@@ -25,8 +25,10 @@ function TabBar() {
 
 export default function Layout() {
   const { toast } = useSession()
+  // On a phone the Spot page has its own hero and bottom bar instead of the header and tab bar.
+  const onSpot = useMatch('/spots/:id')
   return (
-    <div className="app">
+    <div className={onSpot ? 'app is-spot' : 'app'}>
       <Header />
       <div className="app-main"><Outlet /></div>
       <TabBar />

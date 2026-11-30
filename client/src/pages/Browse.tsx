@@ -86,6 +86,7 @@ export default function Browse() {
             selectedId={selectedId}
             onSelect={setSelectedId}
             popup={!isMobile}
+            visible={!isMobile || view === 'map'}
           />
           {isMobile && selected && (
             <div className="bottom-card"><SpotPeek spot={selected} /></div>

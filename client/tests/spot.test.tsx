@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderApp } from './render'
+import { renderApp, viewport } from './render'
 
 describe('Spot page', () => {
   it('opens from a pin or card and shows highlights, ground details, rating bars, Field updates and Reviews', async () => {
@@ -22,6 +22,15 @@ describe('Spot page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Visitor Center Parking Lot' })).toBeVisible()
     expect(screen.getAllByRole('button', { name: 'Unknown: been here? Let others know' }).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'No reviews yet. Be the first' })).toBeVisible()
+  })
+
+  it('lays out one column on a phone: stats row, centred title and a Get directions bar', async () => {
+    viewport({ mobile: true, dark: false })
+    renderApp('/spots/atlas%3A233496')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Forrest W. Bo Wood' })).toBeVisible()
+    expect(screen.getByText('est. darkness')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Get directions' })).toBeVisible()
+    expect(screen.queryByRole('complementary', { name: 'At a glance' })).toBeNull()
   })
 
   it('says so when the Spot does not exist', async () => {

@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
-import { useEffect } from 'react'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
 import SpotPeek from './SpotPeek'
@@ -19,11 +18,24 @@ export interface SpotMapProps {
   popup?: boolean
   /** The full Browse map has the skyglow toggle and legend; the Spot page mini-map does not. */
   controls?: boolean
+  /** False while the map's pane is hidden (phone list view); Leaflet is told to re-measure when it shows. */
+  visible?: boolean
 }
 
 // Lorenz 2025 atlas tiles, settings from skywindow-map/data/layers.json (modeledZenithSkyglow).
 const SKYGLOW = 'https://djlorenz.github.io/astronomy/image_tiles/tiles2025/tile_{z}_{x}_{y}.png'
-const BASEMAP = { light: 'light_all', dark: 'dark_all' }
+const CARTO_KEY = import.meta.env.VITE_CARTO_API_KEY as string | undefined
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
+// CARTO's Positron and Dark Matter need an API key; without one, Esri's gray canvases work out of the box.
+const BASEMAP = CARTO_KEY
+  ? {
+      url: (theme: 'light' | 'dark') => `https://{s}.basemaps.cartocdn.com/${theme === 'dark' ? 'dark_all' : 'light_all'}/{z}/{x}/{y}{r}.png?api_key=${CARTO_KEY}`,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    }
+  : {
+      url: (theme: 'light' | 'dark') => `${ESRI}/World_${theme === 'dark' ? 'Dark' : 'Light'}_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    }
 
 const pinIcon = (s: SpotSummary, selected: boolean) =>
   L.divIcon({
@@ -42,19 +54,26 @@ function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) 
   return null
 }
 
-export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true }: SpotMapProps) {
+function Remeasure({ visible }: { visible: boolean }) {
+  const map = useMap()
+  useEffect(() => { if (visible) map.invalidateSize() }, [map, visible])
+  return null
+}
+
+export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true }: SpotMapProps) {
   const { theme } = useTheme()
   const [skyglow, setSkyglow] = useState(false)
   return (
     <div className="map">
       <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls}>
         <Recenter center={center} zoom={zoom} />
+        <Remeasure visible={visible} />
         {controls && <ZoomControl position="topright" />}
         <TileLayer
           key={theme}
-          url={`https://{s}.basemaps.cartocdn.com/${BASEMAP[theme]}/{z}/{x}/{y}{r}.png`}
+          url={BASEMAP.url(theme)}
           subdomains="abcd"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          attribution={BASEMAP.attribution}
         />
         {skyglow && (
           <TileLayer

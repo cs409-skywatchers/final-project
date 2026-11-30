@@ -4,6 +4,7 @@ import { ApiError, getSpot, type SpotDetail } from '../api'
 import NightArt from '../components/NightArt'
 import SpotMap from '../components/SpotMap'
 import { Back, Heart, Star } from '../components/Icons'
+import { useIsMobile } from '../lib/useIsMobile'
 import {
   DIRECTION_LABEL, HAZARD_LABEL, KIND_LABEL, UPDATE_KIND_LABEL, monthYear, relativeTime, spotPath,
 } from '../lib/format'
@@ -20,6 +21,7 @@ export default function Spot() {
   const { origin } = useOrigin()
   const { member, saved, toggleSave, requireLogin, version } = useSession()
   const navigate = useNavigate()
+  const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
   const [error, setError] = useState<'missing' | 'failed' | null>(null)
 
@@ -65,14 +67,27 @@ export default function Spot() {
   return (
     <div className="spot">
       <div className="spot-inner">
-        <div className="spot-top">
-          <Link className="pill-btn" to="/"><Back size={18} /> All spots</Link>
-          <button className="btn-link" aria-pressed={isSaved} onClick={() => toggleSave(id)}>
-            <Heart size={16} filled={isSaved} /> {isSaved ? 'Saved' : 'Save'}
-          </button>
-        </div>
-        <h1>{spot.name}</h1>
-        <div className={`gallery${hero ? '' : ' solo'}`}>
+        {isMobile ? (
+          <div className="m-hero">
+            <NightArt seed={id} band />
+            <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
+            <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
+              <Heart size={20} filled={isSaved} />
+            </button>
+            {hero && <Link className="m-pill" to={`${spotPath(id)}/photos`}>1 / {spot.photoCount} · See all</Link>}
+          </div>
+        ) : (
+          <>
+            <div className="spot-top">
+              <Link className="pill-btn" to="/"><Back size={18} /> All spots</Link>
+              <button className="btn-link" aria-pressed={isSaved} onClick={() => toggleSave(id)}>
+                <Heart size={16} filled={isSaved} /> {isSaved ? 'Saved' : 'Save'}
+              </button>
+            </div>
+            <h1>{spot.name}</h1>
+          </>
+        )}
+        {!isMobile && <div className={`gallery${hero ? '' : ' solo'}`}>
           <span className="tile hero">
             <NightArt seed={id} band />
             <span className="cam">{hero ? spot.heroCameraSettings : 'No photos yet'}</span>
@@ -89,16 +104,31 @@ export default function Spot() {
               <Link className="all-photos" to={`${spotPath(id)}/photos`}>Show all {spot.photoCount} photos</Link>
             </>
           )}
-        </div>
+        </div>}
 
+        <div className={isMobile ? 'sheet' : undefined}>
         <div className="spot-cols">
           <div className="spot-main">
             <section>
-              <h2>{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</h2>
-              <p className="sub-row">
-                <span>Est. Bortle {spot.estimatedBortle}</span>
-                {r && <span className="rating"><Star /> {r.average.toFixed(1)} · {r.count} reviews</span>}
-              </p>
+              {isMobile ? (
+                <>
+                  <h1 className="m-title">{spot.name}</h1>
+                  <p className="m-sub">{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</p>
+                  <div className="m-stats">
+                    <div><b>{r ? <><Star size={16} /> {r.average.toFixed(1)}</> : '–'}</b><small>rating</small></div>
+                    <div><b>B{spot.estimatedBortle}</b><small>est. darkness</small></div>
+                    <div><b>{r?.count ?? 0}</b><small>reviews</small></div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2>{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</h2>
+                  <p className="sub-row">
+                    <span>Est. Bortle {spot.estimatedBortle}</span>
+                    {r && <span className="rating"><Star /> {r.average.toFixed(1)} · {r.count} reviews</span>}
+                  </p>
+                </>
+              )}
               <ul className="highlights">
                 {highlights.map((h, i) => (
                   <li key={i} className={h.cls}>
@@ -122,8 +152,10 @@ export default function Spot() {
             </section>
 
             <section>
-              <h3>Field status</h3>
-              <button className="btn btn-outline" onClick={postUpdate}>Post an update</button>
+              <div className="review-top">
+                <h3 style={{ margin: 0 }}>Field status</h3>
+                <button className="btn btn-outline" onClick={postUpdate}>Post an update</button>
+              </div>
               {spot.fieldUpdates.length === 0 ? (
                 <p className="sub" style={{ marginTop: 14 }}>No Field updates yet.</p>
               ) : (
@@ -184,6 +216,13 @@ export default function Spot() {
             </section>
           </div>
 
+          {isMobile ? (
+            <div className="m-bar">
+              <span><b>Bortle {spot.estimatedBortle} <small>est.</small></b><u>{feeText(spot.free)}</u></span>
+              <a className="btn btn-primary" target="_blank" rel="noreferrer"
+                href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}>Get directions</a>
+            </div>
+          ) : (
           <aside className="aside" aria-label="At a glance">
             <div className="aside-head"><b>Bortle {spot.estimatedBortle} est.</b><span>{feeText(spot.free)}</span></div>
             <div className="status-grid">
@@ -196,6 +235,8 @@ export default function Spot() {
             <button className="btn btn-outline" onClick={postUpdate}>Post a field update</button>
             {!member && <p className="guest-note">You'll need to log in to post updates or reviews.</p>}
           </aside>
+          )}
+        </div>
         </div>
       </div>
     </div>
