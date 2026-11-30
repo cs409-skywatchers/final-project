@@ -332,6 +332,7 @@ input { caret-color: var(--accent); }
 .progress i { height: 6px; background: var(--surface3); }
 .progress i.on { background: var(--ink); }
 .add-foot { display: flex; align-items: center; justify-content: space-between; height: 88px; padding: 0 48px; flex: none; }
+.add-foot .btn-link { font-weight: 700; font-size: 17px; }
 .add-foot .btn { min-height: 52px; padding: 0 28px; font-size: 17px; }
 .add-done { flex: 1; display: grid; justify-items: center; align-content: center; gap: 16px; padding: 24px; text-align: center; }
 .add-done h1 { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
@@ -346,7 +347,7 @@ input { caret-color: var(--accent); }
   .add-head { height: auto; padding: 16px 16px 8px; gap: 10px; flex-wrap: wrap; }
   .add-head .brand { display: none; }
   .add-head .step-of { flex: 1; }
-  .add-body { flex-direction: column; gap: 16px; padding: 8px 20px 24px; }
+  .add-body { flex-direction: column; justify-content: flex-start; gap: 16px; padding: 8px 20px 24px; }
   .add-body h1 { font-size: 26px; }
   .add-body h1 + p { font-size: 15px; }
   .add-col, .add-col.wide, .summary { width: 100%; }
@@ -357,3 +358,6 @@ input { caret-color: var(--accent); }
   .add-foot { height: 80px; padding: 0 20px; }
   .done-card { min-width: 0; width: 100%; }
 }
+.step-4 .add-col { width: 577px; }
+.map-hint { white-space: nowrap; }
+@media (max-width: 700px) { .step-4 .add-col { width: 100%; } }

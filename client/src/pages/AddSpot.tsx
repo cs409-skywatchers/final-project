@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { createSpot, getToken, listSpots, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
+import { createSpot, listSpots, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
 import { parseCoordinates } from '../api/geocode'
 import { ADD_REASON } from '../components/Header'
 import { Check, Close, Locate, Moon, Spark, Sun, Upload } from '../components/Icons'
@@ -85,11 +85,10 @@ function AddFlow({ again }: { again: () => void }) {
 
   useEffect(() => { listSpots({ lat: origin.lat, lng: origin.lng }).then((r) => setListed(r.spots), () => {}) }, [origin])
 
-  const signedIn = !!getToken()
   const asked = Number(params.get('step'))
-  const step = !pin ? 1 : asked >= 1 && asked <= 4 ? asked : 1
+  const step = asked >= 1 && asked <= 4 ? asked : 1
   const go = (n: number) => patch({ step: String(n) })
-  const canContinue = step === 1 ? !!pin : step === 4 ? !!name.trim() && !busy : true
+  const canContinue = step === 1 ? !!pin : step === 4 ? !!pin && !!name.trim() && !busy : true
 
   const drop = (lat: number, lng: number) => { setPin([lat, lng]); setTyped('') }
   const typeCoords = (text: string) => {
@@ -126,18 +125,9 @@ function AddFlow({ again }: { again: () => void }) {
       setBusy(false)
     }
   }
-  const next = () => (step === 4 ? publish() : go(step + 1))
+  // A Guest can fill the steps in; publishing asks them to log in first.
+  const next = () => (step === 4 ? requireLogin(ADD_REASON, publish) : go(step + 1))
   const back = () => (step === 1 ? navigate('/') : go(step - 1))
-
-  if (!signedIn) {
-    return (
-      <main className="placeholder">
-        <h1>Add a spot</h1>
-        <p>{ADD_REASON}</p>
-        <button className="btn btn-primary" onClick={() => requireLogin(ADD_REASON, () => {})}>Log in</button>
-      </main>
-    )
-  }
 
   const bar = (
     <header className="add-head">
