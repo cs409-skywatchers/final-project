@@ -1,6 +1,6 @@
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useSession } from '../state/session'
-import { Heart, Signal, Sliders } from './Icons'
+import { Heart, Signal, Sliders, Close } from './Icons'
 
 export const BORTLES = ['3', '4', '5'] as const
 export const DISTANCES = ['50', '100', '150', 'any'] as const
@@ -51,6 +51,11 @@ export function FilterPanel({ filters, set, clear, count, onDone }: { filters: F
   const toggle = (key: 'parking' | 'cell', on: boolean) => set({ [key]: on ? null : 'yes' })
   return (
     <div className="filter-panel" role="group" aria-label="Filters">
+      <div className="fp-head">
+        <span className="grabber" aria-hidden="true" />
+        <h2>Filters</h2>
+        <button className="fp-close" aria-label="Close filters" onClick={onDone}><Close size={18} /></button>
+      </div>
       <div className="fp-row">
         <h2>Estimated Bortle</h2>
         <div className="seg" role="group" aria-label="Estimated Bortle">
