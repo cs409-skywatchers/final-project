@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { USE_MOCKS } from '../api/config'
 import { geocode, parseCoordinates } from '../api/geocode'
@@ -6,7 +6,7 @@ import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 import { useTheme } from '../state/theme'
 import { useParamUpdater } from '../lib/useParamUpdater'
-import { Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
+import { Back, Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
 
 export const ADD_REASON = 'Log in to add a new spot to the map.'
 
@@ -48,11 +48,36 @@ function AccountMenu() {
   )
 }
 
-export default function Header() {
-  const { origin, setOrigin } = useOrigin()
-  const { requireLogin } = useSession()
+export function ThemeToggle({ className = 'icon-btn' }: { className?: string }) {
   const { theme, toggle } = useTheme()
+  return (
+    <button className={className} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle}>
+      {theme === 'dark' ? <Sun /> : <Moon />}
+    </button>
+  )
+}
+
+/** The floating pill at the top right of every page: Add a spot, theme and account. */
+export function AccountPill() {
+  const { requireLogin } = useSession()
   const navigate = useNavigate()
+  return (
+    <div className="float-pill" role="group" aria-label="Account">
+      <button className="btn-link pill-btn add-spot" onClick={() => requireLogin(ADD_REASON, () => navigate('/add?step=1'))}>Add a spot</button>
+      <ThemeToggle />
+      <AccountMenu />
+    </div>
+  )
+}
+
+/** The floating round back button at the top left of the Spot, Photos, Review and Add pages. */
+export function BackButton({ to }: { to: string }) {
+  return <Link className="float-back" to={to} aria-label="Back"><Back size={20} /></Link>
+}
+
+/** The floating bar of Browse: logo, place search, locate and whatever else the page adds (its Filters button). */
+export function SearchBar({ children }: { children?: ReactNode }) {
+  const { origin, setOrigin } = useOrigin()
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
 
@@ -82,21 +107,15 @@ export default function Header() {
 
   return (
     <>
-      <header className="header">
-        <Link className="brand" to="/"><Spark /> skywindow</Link>
+      <div className="float-bar" role="group" aria-label="Search and filters">
+        <Link className="brand" to="/" aria-label="skywindow"><Spark /> <span className="brand-text">skywindow</span></Link>
         <form className="search" role="search" onSubmit={search}>
-          <input aria-label="Search a town, park or coordinates" placeholder="Search a town, park or coordinates" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input aria-label="Search a town, park or coordinates" placeholder="Search a town, park or coordinates" enterKeyHint="search" value={query} onChange={(e) => setQuery(e.target.value)} />
           <button type="button" className="icon-btn" aria-label="Use my location" onClick={locate}><Locate size={18} /></button>
           <button className="search-go" aria-label="Search"><Search size={18} /></button>
         </form>
-        <div className="header-actions">
-          <button className="btn-link pill-btn add-spot" onClick={() => requireLogin(ADD_REASON, () => navigate('/add?step=1'))}>Add a spot</button>
-          <button className="icon-btn" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle}>
-            {theme === 'dark' ? <Sun /> : <Moon />}
-          </button>
-          <AccountMenu />
-        </div>
-      </header>
+        {children}
+      </div>
       {message && <p className="status" role="status">{message}</p>}
     </>
   )

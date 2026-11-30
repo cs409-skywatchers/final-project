@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
 import SpotPeek from './SpotPeek'
-import { Layers } from './Icons'
+import { Expand, Layers, List } from './Icons'
+
+/** What the map shows, in degrees. */
+export interface Bounds { south: number; west: number; north: number; east: number }
 
 export interface SpotMapProps {
   spots: SpotSummary[]
@@ -22,6 +25,13 @@ export interface SpotMapProps {
   /** The Add a spot picker: a click on the map reports where, `pin` is the dropped pin, and listed Spots draw as dots. */
   onMapClick?: (lat: number, lng: number) => void
   pin?: [number, number] | null
+  /** Called when a person pans or zooms the map (not when the start point moves it), with what it now shows. */
+  onMove?: (bounds: Bounds) => void
+  /** The Spot whose pin is dark and in front: the card the pointer is on. */
+  highlightId?: string | null
+  /** Browse shows an expand button that hides the list. */
+  expanded?: boolean
+  onToggleExpand?: () => void
 }
 
 // Lorenz 2025 atlas tiles, settings from skywindow-map/data/layers.json (modeledZenithSkyglow).
@@ -39,20 +49,43 @@ const BASEMAP = CARTO_KEY
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
     }
 
-const pinIcon = (s: SpotSummary, selected: boolean) =>
-  L.divIcon({
-    className: 'pin-wrap',
-    html: `<div class="pin${selected ? ' is-selected' : ''}">B${s.estimatedBortle}</div>`,
-    iconSize: [52, 28],
-    iconAnchor: [26, 14],
-  })
+// One icon per look, so a hover does not rebuild every pin.
+const pinIcons = new Map<string, L.DivIcon>()
+const pinIcon = (s: SpotSummary, selected: boolean) => {
+  const key = `${s.estimatedBortle}${selected}`
+  if (!pinIcons.has(key)) {
+    pinIcons.set(key, L.divIcon({
+      className: 'pin-wrap',
+      html: `<div class="pin${selected ? ' is-selected' : ''}">B${s.estimatedBortle}</div>`,
+      iconSize: [52, 28],
+      iconAnchor: [26, 14],
+    }))
+  }
+  return pinIcons.get(key)!
+}
 
 const clusterIcon = (cluster: { getChildCount(): number }) =>
   L.divIcon({ className: 'pin-wrap', html: `<div class="cluster">${cluster.getChildCount()}</div>`, iconSize: [40, 40] })
 
-function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) {
+/** Puts the map on the start point, and reports moves a person makes (a move begun by setView is not one). */
+function Recenter({ center, zoom, onMove }: { center: [number, number]; zoom: number; onMove?: (bounds: Bounds) => void }) {
   const map = useMap()
-  useEffect(() => { map.setView(center, zoom) }, [map, center[0], center[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
+  const programmatic = useRef(false)
+  const byPerson = useRef(false)
+  useMapEvents({
+    movestart: () => { byPerson.current = !programmatic.current },
+    moveend: () => {
+      if (!byPerson.current) return
+      byPerson.current = false
+      const b = map.getBounds()
+      onMove?.({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() })
+    },
+  })
+  useEffect(() => {
+    programmatic.current = true
+    map.setView(center, zoom, { animate: false }) // no animation, so its events all fire inside this call
+    programmatic.current = false
+  }, [map, center[0], center[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
@@ -79,22 +112,23 @@ function PopupPeek({ spot, onSelect }: { spot: SpotSummary; onSelect?: (id: stri
   return <SpotPeek spot={spot} onClose={() => { map.closePopup(); onSelect?.(null) }} />
 }
 
-function Remeasure({ visible }: { visible: boolean }) {
+function Remeasure({ visible, expanded }: { visible: boolean; expanded?: boolean }) {
   const map = useMap()
-  useEffect(() => { if (visible) map.invalidateSize() }, [map, visible])
+  useEffect(() => { if (visible) map.invalidateSize() }, [map, visible, expanded])
   return null
 }
 
-export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin }: SpotMapProps) {
+export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin, onMove, highlightId, expanded, onToggleExpand }: SpotMapProps) {
   const { theme } = useTheme()
   const [skyglow, setSkyglow] = useState(true)
+  const [map, setMap] = useState<L.Map | null>(null)
   return (
     <div className="map">
-      <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls || !!onMapClick}>
-        <Recenter center={center} zoom={zoom} />
-        <Remeasure visible={visible} />
+      <MapContainer ref={setMap} center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls || !!onMapClick}>
+        <Recenter center={center} zoom={zoom} onMove={onMove} />
+        <Remeasure visible={visible} expanded={expanded} />
         <ClearOnMapClick onSelect={onSelect} />
-        {(controls || onMapClick) && <ZoomControl position="topright" />}
+        {onMapClick && <ZoomControl position="topright" />}
         {onMapClick && <ClickToPick onMapClick={onMapClick} />}
         {pin && <Marker position={pin} icon={dropIcon} interactive={false} />}
         <TileLayer
@@ -121,7 +155,8 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             <Marker
               key={s.id}
               position={[s.lat, s.lng]}
-              icon={pinIcon(s, s.id === selectedId)}
+              icon={pinIcon(s, s.id === selectedId || s.id === highlightId)}
+              zIndexOffset={s.id === selectedId || s.id === highlightId ? 1000 : 0}
               eventHandlers={{ click: () => onSelect?.(s.id) }}
             >
               {popup && (
@@ -136,6 +171,15 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
       </MapContainer>
       {controls && (
         <>
+          <div className="map-ctl map-btns">
+            {onToggleExpand && (
+              <button className="round-btn" aria-label={expanded ? 'Show list' : 'Expand map'} onClick={onToggleExpand}>
+                {expanded ? <List size={18} /> : <Expand size={18} />}
+              </button>
+            )}
+            <button className="round-btn map-zoom" aria-label="Zoom in" onClick={() => map?.zoomIn()}>+</button>
+            <button className="round-btn map-zoom" aria-label="Zoom out" onClick={() => map?.zoomOut()}>−</button>
+          </div>
           <button className="map-ctl skyglow-btn" aria-pressed={skyglow} onClick={() => setSkyglow((v) => !v)}>
             <Layers size={18} /> Light pollution <span className="switch" aria-hidden="true" />
           </button>

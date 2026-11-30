@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, createReview, getToken, editReview, listReviews, uploadPhoto, type Review } from '../api'
-import { Back, Close, Upload } from '../components/Icons'
+import { Close, Upload } from '../components/Icons'
 import NightArt from '../components/NightArt'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
@@ -114,7 +114,6 @@ export default function Review() {
   return (
     <main className="review-page">
       <form onSubmit={submit} noValidate>
-        <Link className="pill-btn" to={spotPath(id)}><Back size={18} /> {spot.name}</Link>
         <div className="review-spot">
           <span className="thumb"><NightArt seed={id} band /></span>
           <span>

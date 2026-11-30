@@ -93,7 +93,6 @@ export default function Spot() {
         ) : (
           <>
             <div className="spot-top">
-              <Link className="pill-btn" to="/"><Back size={18} /> All spots</Link>
               <div className="spot-actions">
               <button className="btn-link" onClick={share}><Share size={16} /> Share</button>
               <button className="btn-link" aria-pressed={isSaved} onClick={() => toggleSave(id)}>

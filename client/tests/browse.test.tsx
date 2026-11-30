@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderApp, viewport } from './render'
+import { openFilters, renderApp, viewport } from './render'
 
 const cards = () => within(screen.getByRole('region', { name: 'Spots' })).getAllByRole('listitem')
 
@@ -28,6 +28,7 @@ describe('Browse', () => {
   it('narrows by Bortle and distance, and Clear filters restores the Spots', async () => {
     const { user } = renderApp('/')
     await screen.findByText('11 dark-sky spots')
+    await openFilters(user)
     await user.click(screen.getByRole('button', { name: '≤ 5' }))
     expect(await screen.findByText('9 dark-sky spots')).toBeVisible()
     await user.selectOptions(screen.getByRole('combobox', { name: 'Distance' }), '50')
@@ -41,6 +42,7 @@ describe('Browse', () => {
   it('filters to "yes" answers and says how many Spots are hidden as unknown', async () => {
     const { user } = renderApp('/')
     await screen.findByText('11 dark-sky spots')
+    await openFilters(user)
     await user.click(screen.getByRole('button', { name: 'Overnight parking' }))
     expect(await screen.findByText('5 dark-sky spots')).toBeVisible()
     expect(screen.getByText(/4 more with unknown Overnight parking/)).toBeVisible()
@@ -50,14 +52,27 @@ describe('Browse', () => {
     expect(screen.getByText(/4 more with unknown Cell service/)).toBeVisible()
   })
 
-  it('on a phone switches between list and map, and shows the selected pin in a bottom card', async () => {
+  it('on a phone is map-first with the list in a sheet, Filters in a bottom sheet, and the selected pin in a bottom card', async () => {
     viewport({ mobile: true, dark: false })
     const { user } = renderApp('/')
-    await screen.findByText(/11 dark-sky spots · darkest first/)
-    await user.click(screen.getByRole('button', { name: 'Map' }))
-    await user.click(screen.getByRole('button', { name: 'Pin Lone Point' }))
-    const card = screen.getByRole('link', { name: /Lone Point.*View spot/ })
-    expect(card).toHaveAttribute('href', '/spots/atlas%3A233541')
-    expect(screen.getByRole('button', { name: 'List' })).toBeVisible()
+    const sheet = screen.getByRole('region', { name: 'Spots' })
+    expect(await screen.findByText('11 dark-sky spots')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Map' })).toBeNull() // the List/Map toggle is gone
+    expect(sheet).toHaveAttribute('data-snap', 'half')
+    await user.click(within(sheet).getByRole('button', { name: 'Resize list' }))
+    expect(sheet).toHaveAttribute('data-snap', 'full')
+    await user.click(within(sheet).getByRole('button', { name: 'Resize list' }))
+    expect(sheet).toHaveAttribute('data-snap', 'peek')
+
+    await user.click(screen.getByRole('button', { name: 'Resize list' }))
+    await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await user.click(screen.getByRole('button', { name: '≤ 4' }))
+    expect(await screen.findByRole('button', { name: 'Filters · 1' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /^Show \d+ spots?$/ }))
+    expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Pin Wilborn Creek (Group Camp)' }))
+    expect(await screen.findByRole('link', { name: /View spot/ })).toBeVisible()
+    expect(sheet).toHaveAttribute('data-snap', 'peek')
   })
 })

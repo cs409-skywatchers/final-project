@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { listPhotos, type PhotosResponse } from '../api'
-import { Back, Upload } from '../components/Icons'
+import { Upload } from '../components/Icons'
 import PhotoTile from '../components/PhotoTile'
 import { spotPath } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
@@ -35,7 +35,6 @@ export default function Photos() {
   return (
     <main className="photos">
       <div className="photos-top">
-        <Link className="pill-btn" to={spotPath(id)}><Back size={18} /> {spot.name}</Link>
         <button className="btn btn-primary" onClick={addPhotos}><Upload size={18} /> Add your photos</button>
       </div>
       <h1>Photos from {spot.name}</h1>

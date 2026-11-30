@@ -31,3 +31,6 @@ export async function logInInModal(user: ReturnType<typeof userEvent.setup>) {
   await user.type(within(dialog).getByLabelText('Password'), 'demo-password')
   await user.click(within(dialog).getByRole('button', { name: 'Log in' }))
 }
+
+/** Expands the Filters panel from the floating bar. */
+export const openFilters = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: /^Filters/ }))

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { asMember, logInInModal, renderApp } from './render'
 
@@ -18,7 +18,7 @@ describe('Field updates', () => {
     expect(top).toHaveTextContent('New lighting')
     expect(top).toHaveTextContent('New floodlight on the barn')
     expect(top).toHaveTextContent('You · just now')
-    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     first.unmount()
     renderApp(SPOT)

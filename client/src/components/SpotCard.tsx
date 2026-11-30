@@ -5,11 +5,11 @@ import { useSession } from '../state/session'
 import NightArt from './NightArt'
 import { Heart, Star } from './Icons'
 
-export default function SpotCard({ spot }: { spot: SpotSummary }) {
+export default function SpotCard({ spot, onHover }: { spot: SpotSummary; onHover?: (id: string | null) => void }) {
   const { saved, toggleSave } = useSession()
   const isSaved = saved.has(spot.id)
   return (
-    <li className="card">
+    <li className="card" onMouseEnter={() => onHover?.(spot.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(spot.id)} onBlur={() => onHover?.(null)}>
       <Link className="card-link" to={spotPath(spot.id)}>
         <span className="card-media">
           <NightArt seed={spot.id} />

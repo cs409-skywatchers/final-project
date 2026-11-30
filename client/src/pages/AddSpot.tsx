@@ -2,14 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { createSpot, listSpots, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
 import { parseCoordinates } from '../api/geocode'
-import { ADD_REASON } from '../components/Header'
-import { Check, Close, Locate, Moon, Spark, Sun, Upload } from '../components/Icons'
+import { ADD_REASON } from '../components/Bars'
+import { Check, Close, Locate, Upload } from '../components/Icons'
 import SpotMap from '../components/SpotMap'
 import { DIRECTION_LABEL, HAZARD_LABEL, spotPath } from '../lib/format'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
-import { useTheme } from '../state/theme'
 
 interface Opt { value: string; title: string; sub?: string; answer?: Answer }
 const PARKING: Opt[] = [
@@ -67,7 +66,6 @@ function AddFlow({ again }: { again: () => void }) {
   const navigate = useNavigate()
   const { origin } = useOrigin()
   const { requireLogin, notify } = useSession()
-  const { theme, toggle: toggleTheme } = useTheme()
   const [pin, setPin] = useState<[number, number] | null>(null)
   const [typed, setTyped] = useState('')
   const [tips, setTips] = useState('')
@@ -129,16 +127,7 @@ function AddFlow({ again }: { again: () => void }) {
   const next = () => (step === 4 ? requireLogin(ADD_REASON, publish) : go(step + 1))
   const back = () => (step === 1 ? navigate('/') : go(step - 1))
 
-  const bar = (
-    <header className="add-head">
-      <Link className="brand" to="/"><Spark /> skywindow</Link>
-      {!published && <span className="step-of">Step {step} of 4</span>}
-      <button className="icon-btn" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggleTheme}>
-        {theme === 'dark' ? <Sun /> : <Moon />}
-      </button>
-      <Link className="btn-pill" to="/">Save &amp; exit</Link>
-    </header>
-  )
+  const bar = !published && <p className="step-of">Step {step} of 4</p>
 
   if (published) {
     const { spot } = published

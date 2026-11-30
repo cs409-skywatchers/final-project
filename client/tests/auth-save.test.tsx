@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { renderApp } from './render'
+import { openFilters, renderApp } from './render'
 
 const signupAs = async (user: ReturnType<typeof renderApp>['user'], who: { username: string; email: string; password: string }) => {
   await user.type(screen.getByLabelText('Username'), who.username)
@@ -25,12 +25,14 @@ describe('Saving Spots', () => {
     first.unmount()
     const reloaded = renderApp('/')
     expect(await screen.findByRole('button', { name: 'Unsave Forrest W. Bo Wood' })).toBeVisible()
+    await openFilters(reloaded.user)
     await reloaded.user.click(screen.getByRole('button', { name: 'Saved only' }))
     expect(await screen.findByText('1 dark-sky spot')).toBeVisible()
   })
 
   it('saves the Spot after signup, and Saved only asks a Guest to log in', async () => {
     const { user } = renderApp('/')
+    await openFilters(user)
     await user.click(await screen.findByRole('button', { name: 'Saved only' }))
     expect(within(await screen.findByRole('dialog')).getByText('Log in to see your saved spots.')).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Create an account' }))
