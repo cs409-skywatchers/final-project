@@ -3,14 +3,16 @@ export interface Place { label: string; lat: number; lng: number }
 interface GeocodeResult { name: string; admin1?: string; latitude: number; longitude: number }
 
 /** Open-Meteo geocoding, called straight from the browser (no SkyWindow route involved). */
-export async function geocode(name: string, signal?: AbortSignal): Promise<Place | null> {
+export async function geocode(name: string, near: Place, signal?: AbortSignal): Promise<Place | null> {
   const url = new URL('https://geocoding-api.open-meteo.com/v1/search')
-  url.search = new URLSearchParams({ name, count: '1', language: 'en', format: 'json', countryCode: 'US' }).toString()
+  url.search = new URLSearchParams({ name, count: '10', language: 'en', format: 'json', countryCode: 'US' }).toString()
   const res = await fetch(url, { signal })
   if (!res.ok) throw new Error('Place search failed')
   const { results } = (await res.json()) as { results?: GeocodeResult[] }
-  const r = results?.[0]
-  return r ? { label: r.name, lat: r.latitude, lng: r.longitude } : null
+  // Several towns share a name; the one nearest the current start is the one meant.
+  const dist = (r: GeocodeResult) => Math.hypot(r.latitude - near.lat, (r.longitude - near.lng) * Math.cos((near.lat * Math.PI) / 180))
+  const r = results?.reduce((best, c) => (dist(c) < dist(best) ? c : best))
+  return r ? { label: r.admin1 ? `${r.name}, ${r.admin1}` : r.name, lat: r.latitude, lng: r.longitude } : null
 }
 
 /** "40.1, -88.2" (or "40.1 -88.2") -> a Place, or null if the text is not a latitude and longitude. */

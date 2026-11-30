@@ -1,6 +1,8 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderApp, viewport } from './render'
+
+afterEach(() => vi.unstubAllGlobals())
 
 describe('Spot page', () => {
   it('opens from a pin or card and shows highlights, ground details, rating bars, Field updates and Reviews', async () => {
@@ -31,6 +33,23 @@ describe('Spot page', () => {
     expect(screen.getByText('est. darkness')).toBeVisible()
     expect(screen.getByRole('link', { name: 'Get directions' })).toBeVisible()
     expect(screen.queryByRole('complementary', { name: 'At a glance' })).toBeNull()
+  })
+
+  it('shares the page URL with the share sheet, else copies it and says Link copied', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, share })
+    const { user, unmount } = renderApp('/spots/atlas%3A233496')
+    await screen.findByRole('heading', { level: 1, name: 'Forrest W. Bo Wood' })
+    await user.click(screen.getByRole('button', { name: 'Share' }))
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: window.location.href }))
+    unmount()
+    vi.unstubAllGlobals()
+
+    vi.stubGlobal('navigator', { ...navigator, share: undefined })
+    const second = renderApp('/spots/atlas%3A233496')
+    await second.user.click(await screen.findByRole('button', { name: 'Share' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copied')
+    expect(await navigator.clipboard.readText()).toBe(window.location.href)
   })
 
   it('says so when the Spot does not exist', async () => {

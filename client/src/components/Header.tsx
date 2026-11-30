@@ -49,7 +49,7 @@ function AccountMenu() {
 }
 
 export default function Header() {
-  const { setOrigin } = useOrigin()
+  const { origin, setOrigin } = useOrigin()
   const { requireLogin } = useSession()
   const { theme, toggle } = useTheme()
   const navigate = useNavigate()
@@ -64,7 +64,7 @@ export default function Header() {
     const coords = parseCoordinates(text)
     if (coords) return setOrigin(coords)
     try {
-      const place = await geocode(text)
+      const place = await geocode(text, origin)
       if (place) setOrigin(place)
       else setMessage(`We couldn't find "${text}". Try a nearby town or coordinates like 40.1, -88.2.`)
     } catch {
@@ -86,11 +86,11 @@ export default function Header() {
         <Link className="brand" to="/"><Spark /> skywindow</Link>
         <form className="search" role="search" onSubmit={search}>
           <input aria-label="Search a town, park or coordinates" placeholder="Search a town, park or coordinates" value={query} onChange={(e) => setQuery(e.target.value)} />
-          <button type="button" className="icon-btn" aria-label="Use my location" onClick={locate}><Locate size={20} /></button>
+          <button type="button" className="icon-btn" aria-label="Use my location" onClick={locate}><Locate size={18} /></button>
           <button className="search-go" aria-label="Search"><Search size={18} /></button>
         </form>
         <div className="header-actions">
-          <button className="btn-link pill-btn" onClick={() => requireLogin(ADD_REASON, () => navigate('/add?step=1'))}>Add a spot</button>
+          <button className="btn-link pill-btn add-spot" onClick={() => requireLogin(ADD_REASON, () => navigate('/add?step=1'))}>Add a spot</button>
           <button className="icon-btn" aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onClick={toggle}>
             {theme === 'dark' ? <Sun /> : <Moon />}
           </button>

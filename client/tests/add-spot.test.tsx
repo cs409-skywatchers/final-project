@@ -82,6 +82,6 @@ describe('Add a spot', () => {
     expect(await screen.findByText('Estimated Bortle 4.5')).toBeVisible()
     await user.click(screen.getByRole('link', { name: 'Open spot page' }))
     expect(await screen.findByText('Estimated Bortle 4.5')).toBeVisible()
-    expect(screen.getByText('Bortle 4.5 est.')).toBeVisible()
+    expect(screen.getByRole('complementary', { name: 'At a glance' })).toHaveTextContent('Bortle 4.5 est.')
   })
 })

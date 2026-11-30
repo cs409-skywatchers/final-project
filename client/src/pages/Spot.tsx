@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, getSpot, type SpotDetail } from '../api'
 import NightArt from '../components/NightArt'
 import SpotMap from '../components/SpotMap'
-import { Back, Heart, Star } from '../components/Icons'
+import { Back, Heart, Share, Star } from '../components/Icons'
 import { useIsMobile } from '../lib/useIsMobile'
 import {
   DIRECTION_LABEL, HAZARD_LABEL, KIND_LABEL, UPDATE_KIND_LABEL, monthYear, relativeTime, spotPath,
@@ -14,12 +14,12 @@ import { useSession } from '../state/session'
 const REVIEW_REASON = 'Log in to write a review and upload photos.'
 const UPDATE_REASON = 'Log in to post a field update.'
 
-const feeText = (free: boolean | null) => (free === true ? 'Free' : free === false ? 'Fee' : 'Fee unknown')
+const feeText = (free: boolean | null, free_label = 'Free') => (free === true ? free_label : free === false ? 'Fee' : 'Fee unknown')
 
 export default function Spot() {
   const id = useParams().id!
   const { origin } = useOrigin()
-  const { member, saved, toggleSave, requireLogin, version } = useSession()
+  const { member, saved, toggleSave, requireLogin, version, notify } = useSession()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
@@ -51,6 +51,13 @@ export default function Spot() {
   const unknown = <button className="unknown" onClick={writeReview}>Unknown: been here? Let others know</button>
   const text = (v: string | null) => v ?? unknown
   const isSaved = saved.has(id)
+  const share = async () => {
+    const url = window.location.href
+    try {
+      if (navigator.share) await navigator.share({ title: spot.name, url })
+      else { await navigator.clipboard.writeText(url); notify('Link copied') }
+    } catch { /* a dismissed share sheet is not an error */ }
+  }
   const r = spot.rating
   const answer = (v: 'yes' | 'no' | 'unknown', label: string): { mark: string; cls: string; title: ReactNode } =>
     v === 'yes' ? { mark: '✓', cls: 'hl-ok', title: label }
@@ -71,6 +78,7 @@ export default function Spot() {
           <div className="m-hero">
             <NightArt seed={id} band />
             <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
+            <button className="round share" aria-label="Share" onClick={share}><Share size={20} /></button>
             <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
               <Heart size={20} filled={isSaved} />
             </button>
@@ -80,9 +88,12 @@ export default function Spot() {
           <>
             <div className="spot-top">
               <Link className="pill-btn" to="/"><Back size={18} /> All spots</Link>
+              <div className="spot-actions">
+              <button className="btn-link" onClick={share}><Share size={16} /> Share</button>
               <button className="btn-link" aria-pressed={isSaved} onClick={() => toggleSave(id)}>
                 <Heart size={16} filled={isSaved} /> {isSaved ? 'Saved' : 'Save'}
               </button>
+              </div>
             </div>
             <h1>{spot.name}</h1>
           </>
@@ -125,7 +136,7 @@ export default function Spot() {
                   <h2>{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</h2>
                   <p className="sub-row">
                     <span>Est. Bortle {spot.estimatedBortle}</span>
-                    {r && <span className="rating"><Star /> {r.average.toFixed(1)} · {r.count} reviews</span>}
+                    {r && <span>{' · '}<b>★ {r.average.toFixed(1)}</b> · <u>{r.count} reviews</u></span>}
                   </p>
                 </>
               )}
@@ -218,17 +229,20 @@ export default function Spot() {
 
           {isMobile ? (
             <div className="m-bar">
-              <span><b>Bortle {spot.estimatedBortle} <small>est.</small></b><u>{feeText(spot.free)}</u></span>
+              <span><b>Bortle {spot.estimatedBortle} <small>est.</small></b><u>{feeText(spot.free, 'Free entry')}</u></span>
               <a className="btn btn-primary" target="_blank" rel="noreferrer"
                 href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}>Get directions</a>
             </div>
           ) : (
           <aside className="aside" aria-label="At a glance">
-            <div className="aside-head"><b>Bortle {spot.estimatedBortle} est.</b><span>{feeText(spot.free)}</span></div>
+            <div className="aside-head"><span><b>Bortle {spot.estimatedBortle}</b> est.</span><span>{feeText(spot.free)}</span></div>
             <div className="status-grid">
               <div><small>Parking</small>{spot.overnightParking}</div>
               <div><small>Signal</small>{spot.cellService}</div>
-              <div><small>Latest</small>{spot.fieldUpdates[0] ? relativeTime(spot.fieldUpdates[0].createdAt) : 'None'}</div>
+              <div className="latest">
+                <small>Latest status{spot.fieldUpdates[0] && ` · ${relativeTime(spot.fieldUpdates[0].createdAt)}`}</small>
+                {spot.fieldUpdates[0]?.text ?? 'No Field updates yet'}
+              </div>
             </div>
             <a className="btn btn-primary" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}>Get directions</a>
