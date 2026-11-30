@@ -1,0 +1,18 @@
+import SpotPeek from '../src/components/SpotPeek'
+import type { SpotMapProps } from '../src/components/SpotMap'
+
+/** Stands in for Leaflet: one button per pin, a button that moves the map, and the expand button. */
+export default function SpotMapStub({ center, spots, selectedId, highlightId, onSelect, onMove, expanded, onToggleExpand, popup = true, onMapClick }: SpotMapProps) {
+  const selected = spots.find((s) => s.id === selectedId)
+  return (
+    <div data-testid="map" data-center={center.join(',')}>
+      {!onMapClick && spots.map((s) => (
+        <button key={s.id} aria-label={`Pin ${s.name}`} aria-current={s.id === highlightId || s.id === selectedId || undefined} onClick={() => onSelect?.(s.id)}>B{s.estimatedBortle}</button>
+      ))}
+      {onMapClick && <button aria-label="Drop a pin on the map" onClick={() => onMapClick(40.381, -87.961)} />}
+      {onMove && <button aria-label="Move the map" onClick={() => onMove({ south: 39.5, west: -88.8, north: 39.6, east: -88.5 })} />}
+      {onToggleExpand && <button aria-label={expanded ? 'Show list' : 'Expand map'} onClick={onToggleExpand} />}
+      {popup && selected && <SpotPeek spot={selected} />}
+    </div>
+  )
+}
