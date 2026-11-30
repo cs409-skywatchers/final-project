@@ -72,10 +72,11 @@ export default function Header() {
   }
   const locate = () => {
     setMessage(null)
-    navigator.geolocation?.getCurrentPosition(
+    if (!navigator.geolocation) return setMessage('This browser cannot share your location. Search a town or enter coordinates instead.')
+    navigator.geolocation.getCurrentPosition(
       (p) => setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude }),
       () => setMessage('Location is blocked, so distances stay where they were. Search a town or enter coordinates instead.'),
-    ) ?? setMessage('This browser cannot share your location. Search a town or enter coordinates instead.')
+    )
   }
 
   return (

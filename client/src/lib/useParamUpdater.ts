@@ -11,7 +11,10 @@ export function useParamUpdater() {
   latest.current = params
   const patch = useRef((changes: Record<string, string | null>) => {
     const next = new URLSearchParams(latest.current)
-    for (const [k, v] of Object.entries(changes)) v == null ? next.delete(k) : next.set(k, v)
+    for (const [k, v] of Object.entries(changes)) {
+      if (v == null) next.delete(k)
+      else next.set(k, v)
+    }
     latest.current = next
     setParams(next, { replace: true })
   })

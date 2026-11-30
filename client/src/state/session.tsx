@@ -67,7 +67,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const closeModal = useCallback(() => { setGate(null); setModal(null) }, [setModal])
 
   const setSavedState = (id: string, on: boolean) =>
-    setSaved((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n })
+    setSaved((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })
 
   const persistSave = useCallback(async (id: string, on: boolean) => {
     setSavedState(id, on)
