@@ -62,7 +62,7 @@ function Remeasure({ visible }: { visible: boolean }) {
 
 export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true }: SpotMapProps) {
   const { theme } = useTheme()
-  const [skyglow, setSkyglow] = useState(false)
+  const [skyglow, setSkyglow] = useState(true)
   return (
     <div className="map">
       <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls}>
@@ -95,8 +95,8 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
               eventHandlers={{ click: () => onSelect?.(s.id) }}
             >
               {popup && (
-                <Popup eventHandlers={{ remove: () => onSelect?.(null) }}>
-                  <SpotPeek spot={s} />
+                <Popup closeButton={false} eventHandlers={{ remove: () => onSelect?.(null) }}>
+                  <SpotPeek spot={s} onClose={() => onSelect?.(null)} />
                 </Popup>
               )}
             </Marker>
@@ -106,7 +106,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
       {controls && (
         <>
           <button className="map-ctl skyglow-btn" aria-pressed={skyglow} onClick={() => setSkyglow((v) => !v)}>
-            <Layers size={18} /> Skyglow layer
+            <Layers size={18} /> Light pollution <span className="switch" aria-hidden="true" />
           </button>
           {skyglow && (
             <div className="map-ctl legend">

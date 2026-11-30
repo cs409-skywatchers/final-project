@@ -14,7 +14,7 @@ import { useSession } from '../state/session'
 const REVIEW_REASON = 'Log in to write a review and upload photos.'
 const UPDATE_REASON = 'Log in to post a field update.'
 
-const feeText = (free: boolean | null) => (free === true ? 'Free' : free === false ? 'Fee' : 'Fee unknown')
+const feeText = (free: boolean | null, free_label = 'Free') => (free === true ? free_label : free === false ? 'Fee' : 'Fee unknown')
 
 export default function Spot() {
   const id = useParams().id!
@@ -135,7 +135,7 @@ export default function Spot() {
                   <h2>{KIND_LABEL[spot.kind]} in {spot.state} · {spot.distanceMi} mi from {origin.label}</h2>
                   <p className="sub-row">
                     <span>Est. Bortle {spot.estimatedBortle}</span>
-                    {r && <span className="rating"><Star /> {r.average.toFixed(1)} · {r.count} reviews</span>}
+                    {r && <span>· <b>★ {r.average.toFixed(1)}</b> · <u>{r.count} reviews</u></span>}
                   </p>
                 </>
               )}
@@ -228,7 +228,7 @@ export default function Spot() {
 
           {isMobile ? (
             <div className="m-bar">
-              <span><b>Bortle {spot.estimatedBortle} <small>est.</small></b><u>{feeText(spot.free)}</u></span>
+              <span><b>Bortle {spot.estimatedBortle} <small>est.</small></b><u>{feeText(spot.free, 'Free entry')}</u></span>
               <a className="btn btn-primary" target="_blank" rel="noreferrer"
                 href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}>Get directions</a>
             </div>
@@ -238,7 +238,10 @@ export default function Spot() {
             <div className="status-grid">
               <div><small>Parking</small>{spot.overnightParking}</div>
               <div><small>Signal</small>{spot.cellService}</div>
-              <div><small>Latest</small>{spot.fieldUpdates[0] ? relativeTime(spot.fieldUpdates[0].createdAt) : 'None'}</div>
+              <div className="latest">
+                <small>Latest status{spot.fieldUpdates[0] && ` · ${relativeTime(spot.fieldUpdates[0].createdAt)}`}</small>
+                {spot.fieldUpdates[0]?.text ?? 'No Field updates yet'}
+              </div>
             </div>
             <a className="btn btn-primary" target="_blank" rel="noreferrer"
               href={`https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}`}>Get directions</a>
