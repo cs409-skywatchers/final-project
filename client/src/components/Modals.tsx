@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router'
-import { ApiError, login, signup } from '../api'
+import { useMatch, useSearchParams } from 'react-router'
+import { ApiError, createFieldUpdate, login, signup, type FieldUpdateKind } from '../api'
+import { UPDATE_KIND_LABEL } from '../lib/format'
+import { useSpotDetail } from '../lib/useSpotDetail'
+import NightArt from './NightArt'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useSession } from '../state/session'
 import { Close } from './Icons'
@@ -97,6 +100,59 @@ function Signup({ switchTo, reason }: { switchTo: () => void; reason: string | n
   )
 }
 
+const MAX_UPDATE = 280
+
+/** Opens over the Spot page (`?modal=update`); the post shows in its Field updates at once. */
+function FieldUpdateForm() {
+  const id = useMatch('/spots/:id')?.params.id
+  const spotId = id
+  const { spot } = useSpotDetail(spotId)
+  const { closeModal, refresh, notify } = useSession()
+  const [kind, setKind] = useState<FieldUpdateKind | null>(null)
+  const [text, setText] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!kind || !text.trim() || !spotId) return setError('Pick what changed and describe it.')
+    setBusy(true); setError(null)
+    try {
+      await createFieldUpdate(spotId, { kind, text: text.trim() })
+      refresh(); closeModal(); notify('Field update posted')
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setBusy(false)
+    }
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      <div className="update-spot">
+        <span className="thumb"><NightArt seed={spotId ?? ''} band /></span>
+        <span><b>{spot?.name}</b><small>Updates show on the spot page with your name and the time.</small></span>
+      </div>
+      <fieldset className="choice">
+        <legend>What changed?</legend>
+        <div className="opts">
+          {(Object.keys(UPDATE_KIND_LABEL) as FieldUpdateKind[]).map((k) => (
+            <button key={k} type="button" className="opt" aria-pressed={kind === k} onClick={() => setKind(k)}>{UPDATE_KIND_LABEL[k]}</button>
+          ))}
+        </div>
+      </fieldset>
+      <div className="field area">
+        <label htmlFor="fu-text">Describe it</label>
+        <textarea id="fu-text" rows={3} maxLength={MAX_UPDATE} value={text} onChange={(e) => setText(e.target.value)}
+          placeholder="e.g. New floodlight on the barn to the west, on all night." />
+      </div>
+      <small className="count">{text.length} / {MAX_UPDATE}</small>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-primary" disabled={busy}>Post update</button>
+      </div>
+    </form>
+  )
+}
+
 export default function Modals() {
   const [params] = useSearchParams()
   const { patch } = useParamUpdater()
@@ -110,11 +166,7 @@ export default function Modals() {
   }
   if (modal === 'update') {
     return (
-      <Dialog title="Post a field update" onClose={closeModal}>
-        <h3>Field updates are coming soon</h3>
-        <p>You will be able to tell other stargazers about road closures, new lighting and ground conditions here.</p>
-        <button className="btn btn-outline" onClick={closeModal}>Close</button>
-      </Dialog>
+      <Dialog title="Post a field update" onClose={closeModal}><FieldUpdateForm /></Dialog>
     )
   }
   return null

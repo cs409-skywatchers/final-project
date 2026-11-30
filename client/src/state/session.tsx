@@ -9,8 +9,10 @@ interface Gate { reason: string; after: () => void }
 interface Session {
   member: Member | null
   saved: Set<string>
-  /** Changes when the Member logs in or out, so lists that depend on it reload. */
+  /** Changes when the Member logs in or out or posts, so lists that depend on it reload. */
   version: number
+  /** Makes pages that show Reviews or Field updates load them again. */
+  refresh: () => void
   gateReason: string | null
   toast: string | null
   notify: (message: string) => void
@@ -119,7 +121,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [navigate, notify])
 
   return (
-    <Ctx.Provider value={{ member, saved, version, gateReason: gate?.reason ?? null, toast, notify, requireLogin, completeLogin, closeModal, logout, toggleSave, resetDemoData }}>
+    <Ctx.Provider value={{ member, saved, version, refresh: () => setVersion((v) => v + 1), gateReason: gate?.reason ?? null, toast, notify, requireLogin, completeLogin, closeModal, logout, toggleSave, resetDemoData }}>
       {children}
     </Ctx.Provider>
   )

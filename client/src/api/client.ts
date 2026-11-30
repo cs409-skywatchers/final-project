@@ -30,8 +30,9 @@ export async function request<T>(path: string, { method = 'GET', body, query, si
   const headers: Record<string, string> = {}
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const res = await fetch(url, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) })
+  const multipart = body instanceof FormData // the browser sets the multipart boundary itself
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
+  const res = await fetch(url, { method, headers, signal, body: body === undefined ? undefined : multipart ? body : JSON.stringify(body) })
   if (res.status === 204) return undefined as T
   const json = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, json?.error ?? { code: 'unknown', message: res.statusText })

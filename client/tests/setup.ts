@@ -2,9 +2,22 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
+import { File as NodeFile } from 'node:buffer'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 import { handlers } from '../src/mocks/handlers'
 import { viewport } from './render'
+
+// jsdom's File and FormData are not the ones Node's fetch understands, so a multipart upload would not survive the trip to MSW.
+// Forms are still read by jsdom's FormData.
+const JsdomFormData = globalThis.FormData
+const NodeFormData = (await new Response('a=1', { headers: { 'content-type': 'application/x-www-form-urlencoded' } }).formData()).constructor as typeof FormData
+globalThis.File = NodeFile as unknown as typeof File
+globalThis.FormData = class extends NodeFormData {
+  constructor(form?: HTMLFormElement) {
+    super()
+    if (form) for (const [k, v] of new JsdomFormData(form)) this.append(k, v)
+  }
+}
 
 // Leaflet cannot draw in jsdom: tests swap the map for buttons, one per pin (see tests/mapStub.tsx).
 vi.mock('../src/components/SpotMap', async () => await import('./mapStub'))

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, getSpot, type SpotDetail } from '../api'
+import { ApiError, getSpot, listReviews, type SpotDetail } from '../api'
 import NightArt from '../components/NightArt'
 import SpotMap from '../components/SpotMap'
 import { Back, Heart, Share, Star } from '../components/Icons'
@@ -24,6 +24,7 @@ export default function Spot() {
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
   const [error, setError] = useState<'missing' | 'failed' | null>(null)
+  const [reviewed, setReviewed] = useState(false)
 
   useEffect(() => {
     const ctl = new AbortController()
@@ -33,6 +34,11 @@ export default function Spot() {
       .catch((e) => { if (!ctl.signal.aborted) setError(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed') })
     return () => ctl.abort()
   }, [id, origin, version])
+
+  useEffect(() => {
+    if (!member) return setReviewed(false)
+    listReviews(id).then((all) => setReviewed(all.some((r) => r.author.id === member.id)))
+  }, [id, member, version])
 
   if (error) {
     return (
@@ -177,7 +183,7 @@ export default function Spot() {
                       <span>
                         <small>{UPDATE_KIND_LABEL[u.kind]}</small>
                         {u.text}
-                        <span className="by">{u.author.username} · {relativeTime(u.createdAt)}</span>
+                        <span className="by">{u.author.id === member?.id ? 'You' : u.author.username} · {relativeTime(u.createdAt)}</span>
                       </span>
                     </li>
                   ))}
@@ -188,7 +194,7 @@ export default function Spot() {
             <section>
               <div className="review-top">
                 <h3 style={{ margin: 0 }}>{r ? <><Star size={16} /> {r.average.toFixed(1)} · {r.count} reviews</> : 'Reviews'}</h3>
-                <button className="btn btn-outline" onClick={writeReview}>Write a review</button>
+                <button className="btn btn-outline" onClick={writeReview}>{reviewed ? 'Edit your review' : 'Write a review'}</button>
               </div>
               {r && (
                 <div className="bars">
@@ -208,7 +214,7 @@ export default function Spot() {
                     <li key={rv.id} className="review">
                       <div className="review-head">
                         <span className="avatar" aria-hidden="true">{rv.author.username[0]}</span>
-                        <span><b>{rv.author.username}</b><small>{monthYear(rv.createdAt)}</small></span>
+                        <span><b>{rv.author.id === member?.id ? 'You' : rv.author.username}</b><small>{monthYear(rv.createdAt)}</small></span>
                       </div>
                       <p>{rv.text}</p>
                       {rv.cameraSettings && <p className="cam-line">{rv.cameraSettings}</p>}

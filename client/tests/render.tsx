@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import App from '../src/App'
@@ -16,4 +16,18 @@ export function renderApp(route = '/') {
   const user = userEvent.setup()
   const view = render(<MemoryRouter initialEntries={[route]}><App /></MemoryRouter>)
   return { user, ...view }
+}
+
+/** Logs the seeded Member in before the app renders, as a visitor who logged in earlier. */
+export async function asMember() {
+  const { login, setToken } = await import('../src/api')
+  setToken((await login({ email: 'stargazer@example.com', password: 'demo-password' })).token)
+}
+
+/** Logs in through the open Log in modal. */
+export async function logInInModal(user: ReturnType<typeof userEvent.setup>) {
+  const dialog = await screen.findByRole('dialog')
+  await user.type(within(dialog).getByLabelText('Email'), 'stargazer@example.com')
+  await user.type(within(dialog).getByLabelText('Password'), 'demo-password')
+  await user.click(within(dialog).getByRole('button', { name: 'Log in' }))
 }

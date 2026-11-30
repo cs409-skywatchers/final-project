@@ -26,9 +26,21 @@ export function miles(lat1: number, lng1: number, lat2: number, lng2: number) {
 
 const avg = (n: number) => Math.round(n * 10) / 10
 
+/** The prototype's community ratings, counted as `ratingCount` Reviews, plus the Reviews Members wrote. */
+function ratingsFor(id: string): { stars: [number, number, number]; count: number } {
+  const c = COMMUNITY[id]
+  const mine = db.reviews.all().filter((r) => r.spotId === id)
+  const count = (c?.ratingCount ?? 0) + mine.length
+  const stars = [0, 1, 2].map((i) => {
+    const sum = (c ? c.ratings[i] * c.ratingCount : 0) + mine.reduce((t, r) => t + [r.accessibility, r.darkness, r.safety][i], 0)
+    return count ? sum / count : 0
+  }) as [number, number, number]
+  return { stars, count }
+}
+
 export function summarize(s: RawSpot, origin: { lat: number; lng: number }): SpotSummary {
   const c = COMMUNITY[s.id]
-  const [acc, dark, safe] = c?.ratings ?? [0, 0, 0]
+  const { stars: [acc, dark, safe], count } = ratingsFor(s.id)
   return {
     id: s.id, name: s.name, lat: s.lat, lng: s.lng, state: s.state, kind: s.kind,
     estimatedBortle: s.bortle,
@@ -36,7 +48,7 @@ export function summarize(s: RawSpot, origin: { lat: number; lng: number }): Spo
     cellService: c?.cellService ?? s.cell,
     free: s.free ? true : null,
     distanceMi: Math.round(miles(origin.lat, origin.lng, s.lat, s.lng)),
-    rating: c ? { average: avg((acc + dark + safe) / 3), count: c.ratingCount } : null,
+    rating: count ? { average: avg((acc + dark + safe) / 3), count } : null,
   }
 }
 
@@ -52,8 +64,8 @@ export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Om
     parkingNote: c?.parkingNote ?? mine?.parkingNote ?? null,
     hazards: c?.hazards ?? mine?.hazards ?? null,
     viewingDirections: c?.viewingDirections ?? mine?.viewingDirections ?? null,
-    rating: c && summary.rating ? { ...summary.rating, accessibility: c.ratings[0], darkness: c.ratings[1], safety: c.ratings[2] } : null,
-    photoCount: c?.photoCount ?? 0,
+    rating: summary.rating ? { ...summary.rating, accessibility: avg(ratingsFor(s.id).stars[0]), darkness: avg(ratingsFor(s.id).stars[1]), safety: avg(ratingsFor(s.id).stars[2]) } : null,
+    photoCount: (c?.photoCount ?? 0) + db.photos.all().filter((p) => p.spotId === s.id).length,
     heroCameraSettings: c?.heroCamera ?? null,
   }
 }

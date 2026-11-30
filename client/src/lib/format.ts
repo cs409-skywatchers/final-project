@@ -16,8 +16,9 @@ export const DIRECTION_LABEL: Record<Direction, string> = { north: 'North', east
 
 export function relativeTime(iso: string, now = Date.now()) {
   const hours = Math.round((now - Date.parse(iso)) / 3_600_000)
+  if (now - Date.parse(iso) < 3_600_000) return 'just now'
   const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
-  if (hours < 24) return rtf.format(-Math.max(hours, 1), 'hour')
+  if (hours < 24) return rtf.format(-hours, 'hour')
   if (hours < 24 * 14) return rtf.format(-Math.round(hours / 24), 'day')
   if (hours < 24 * 60) return rtf.format(-Math.round(hours / 168), 'week')
   return rtf.format(-Math.round(hours / 720), 'month')

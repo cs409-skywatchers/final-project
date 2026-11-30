@@ -127,7 +127,7 @@ export interface Photo {
   cameraSettings: string | null
   author: { id: string; username: string }
   createdAt: string
-  /** null until uploads exist; the client then draws a placeholder. */
+  /** null when there is no file; the client then draws a placeholder. */
   url: string | null
 }
 
@@ -184,7 +184,11 @@ export interface ReviewRequest {
 /** POST /spots/:id/field-updates → 201 FieldUpdate. */
 export interface FieldUpdateRequest { kind: FieldUpdateKind; text: string }
 
-/** GET /spots/:id/photos → { night, daytime }. Uploading is a later job. */
+/**
+ * POST /spots/:id/photos → 201 Photo. multipart/form-data with `file` (an image), `kind`
+ * ("night" | "daytime") and an optional `cameraSettings` text, e.g. "Sony A7 III · 20mm · f/1.8 · 15s · ISO 3200".
+ * GET /spots/:id/photos → { night, daytime }, newest first.
+ */
 export interface PhotosResponse { night: Photo[]; daytime: Photo[] }
 
 /** POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a Member. */
