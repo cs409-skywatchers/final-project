@@ -1,9 +1,10 @@
 // Mock state (Members, Saved spots, community posts) lives in localStorage so it survives a reload.
-import type { FieldUpdate, Member, Review } from '../api/contract'
+import type { FieldUpdate, Member, NewSpotRequest, Review } from '../api/contract'
 import { TOKEN_KEY } from '../api/config'
 import { SEED_MEMBER } from './data/seed'
+import type { RawSpot } from './util'
 
-const KEYS = { members: 'sw.mock.members', saved: 'sw.mock.saved', reviews: 'sw.mock.reviews', updates: 'sw.mock.updates' }
+const KEYS = { members: 'sw.mock.members', saved: 'sw.mock.saved', reviews: 'sw.mock.reviews', updates: 'sw.mock.updates', added: 'sw.mock.added' }
 
 type StoredMember = Member & { password: string }
 
@@ -23,6 +24,10 @@ export const saved = {
 }
 export const reviews = { all: () => read<Review[]>(KEYS.reviews, []), save: (l: Review[]) => write(KEYS.reviews, l) }
 export const updates = { all: () => read<FieldUpdate[]>(KEYS.updates, []), save: (l: FieldUpdate[]) => write(KEYS.updates, l) }
+
+/** Spots Members added, with the ground details the trimmed Spot data has no room for. */
+export type AddedSpot = RawSpot & Pick<NewSpotRequest, 'gettingThere' | 'terrain' | 'horizon' | 'parkingNote' | 'hazards' | 'viewingDirections'>
+export const added = { all: () => read<AddedSpot[]>(KEYS.added, []), save: (l: AddedSpot[]) => write(KEYS.added, l) }
 
 /** "Reset demo data": forgets every Member, session, Saved spot and post the mock has stored. */
 export function resetDemoData() {

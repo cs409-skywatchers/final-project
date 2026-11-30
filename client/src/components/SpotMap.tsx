@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
@@ -20,6 +20,9 @@ export interface SpotMapProps {
   controls?: boolean
   /** False while the map's pane is hidden (phone list view); Leaflet is told to re-measure when it shows. */
   visible?: boolean
+  /** The Add a spot picker: a click on the map reports where, `pin` is the dropped pin, and listed Spots draw as dots. */
+  onMapClick?: (lat: number, lng: number) => void
+  pin?: [number, number] | null
 }
 
 // Lorenz 2025 atlas tiles, settings from skywindow-map/data/layers.json (modeledZenithSkyglow).
@@ -54,21 +57,35 @@ function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) 
   return null
 }
 
+function ClickToPick({ onMapClick }: { onMapClick: (lat: number, lng: number) => void }) {
+  useMapEvents({ click: (e) => onMapClick(e.latlng.lat, e.latlng.lng) })
+  return null
+}
+
+const dotIcon = L.divIcon({ className: 'pin-wrap', html: '<div class="dot"></div>', iconSize: [14, 14] })
+const dropIcon = L.divIcon({
+  className: 'pin-wrap',
+  html: '<svg class="drop" width="40" height="52" viewBox="0 0 40 52"><path d="M20 51C20 51 3 31 3 19a17 17 0 0 1 34 0c0 12-17 32-17 32z"/><circle cx="20" cy="19" r="6"/></svg>',
+  iconSize: [40, 52], iconAnchor: [20, 51],
+})
+
 function Remeasure({ visible }: { visible: boolean }) {
   const map = useMap()
   useEffect(() => { if (visible) map.invalidateSize() }, [map, visible])
   return null
 }
 
-export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true }: SpotMapProps) {
+export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin }: SpotMapProps) {
   const { theme } = useTheme()
   const [skyglow, setSkyglow] = useState(false)
   return (
     <div className="map">
-      <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls}>
+      <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls || !!onMapClick}>
         <Recenter center={center} zoom={zoom} />
         <Remeasure visible={visible} />
-        {controls && <ZoomControl position="topright" />}
+        {(controls || onMapClick) && <ZoomControl position="topright" />}
+        {onMapClick && <ClickToPick onMapClick={onMapClick} />}
+        {pin && <Marker position={pin} icon={dropIcon} interactive={false} />}
         <TileLayer
           key={theme}
           url={BASEMAP.url(theme)}
@@ -86,6 +103,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             attribution='Skyglow &copy; <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz</a>'
           />
         )}
+        {onMapClick ? spots.map((s) => <Marker key={s.id} position={[s.lat, s.lng]} icon={dotIcon} interactive={false} />) : (
         <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={40}>
           {spots.map((s) => (
             <Marker
@@ -102,6 +120,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             </Marker>
           ))}
         </MarkerClusterGroup>
+        )}
       </MapContainer>
       {controls && (
         <>

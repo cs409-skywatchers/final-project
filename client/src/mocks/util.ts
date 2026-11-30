@@ -1,6 +1,7 @@
 import { HttpResponse } from 'msw'
 import type { Answer, SpotDetail, SpotSummary } from '../api/contract'
 import { COMMUNITY } from './data/community'
+import * as db from './db'
 
 export const apiError = (status: number, code: string, message: string, fields?: Record<string, string>) =>
   HttpResponse.json({ error: { code, message, fields } }, { status })
@@ -11,8 +12,11 @@ export interface RawSpot {
 }
 
 let spots: Promise<RawSpot[]> | undefined
-/** The trimmed Spot data loads on first use, so a build without mocks never ships it. */
-export const loadSpots = () => (spots ??= import('./data/spots.json').then((m) => m.default as RawSpot[]))
+/** The trimmed Spot data loads on first use, so a build without mocks never ships it. Spots Members added come after it. */
+export const loadSpots = async () => [
+  ...(await (spots ??= import('./data/spots.json').then((m) => m.default as RawSpot[]))),
+  ...db.added.all(),
+]
 
 export function miles(lat1: number, lng1: number, lat2: number, lng2: number) {
   const rad = (d: number) => (d * Math.PI) / 180
@@ -38,15 +42,16 @@ export function summarize(s: RawSpot, origin: { lat: number; lng: number }): Spo
 
 export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Omit<SpotDetail, 'reviews' | 'fieldUpdates'> => {
   const c = COMMUNITY[s.id]
+  const mine = db.added.all().find((a) => a.id === s.id)
   const summary = summarize(s, origin)
   return {
     ...summary,
-    gettingThere: c?.gettingThere ?? null,
-    terrain: c?.terrain ?? null,
-    horizon: c?.horizon ?? null,
-    parkingNote: c?.parkingNote ?? null,
-    hazards: c?.hazards ?? null,
-    viewingDirections: c?.viewingDirections ?? null,
+    gettingThere: c?.gettingThere ?? mine?.gettingThere ?? null,
+    terrain: c?.terrain ?? mine?.terrain ?? null,
+    horizon: c?.horizon ?? mine?.horizon ?? null,
+    parkingNote: c?.parkingNote ?? mine?.parkingNote ?? null,
+    hazards: c?.hazards ?? mine?.hazards ?? null,
+    viewingDirections: c?.viewingDirections ?? mine?.viewingDirections ?? null,
     rating: c && summary.rating ? { ...summary.rating, accessibility: c.ratings[0], darkness: c.ratings[1], safety: c.ratings[2] } : null,
     photoCount: c?.photoCount ?? 0,
     heroCameraSettings: c?.heroCamera ?? null,

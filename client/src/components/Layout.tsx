@@ -27,8 +27,9 @@ export default function Layout() {
   const { toast } = useSession()
   // On a phone the Spot page has its own hero and bottom bar instead of the header and tab bar.
   const onSpot = useMatch('/spots/:id')
+  const onAdd = useMatch('/add')
   return (
-    <div className={onSpot ? 'app is-spot' : 'app'}>
+    <div className={onSpot ? 'app is-spot' : onAdd ? 'app is-add' : 'app'}>
       <Header />
       <div className="app-main"><Outlet /></div>
       <TabBar />

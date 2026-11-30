@@ -3,7 +3,7 @@ import type { ListSpotsResponse, NewSpotRequest, SpotDetail } from '../../api/co
 import { API_URL } from '../../api/config'
 import { COMMUNITY } from '../data/community'
 import * as db from '../db'
-import { apiError, detailBase, loadSpots, summarize } from '../util'
+import { apiError, detailBase, loadSpots, miles, summarize } from '../util'
 
 const CHAMPAIGN = { lat: 40.1164, lng: -88.2434 }
 
@@ -72,14 +72,19 @@ export const spotHandlers = [
     return HttpResponse.json(detail)
   }),
 
-  // Groundwork for the Add a spot job: answers like the real route will, but does not store the Spot yet.
   http.post(`${API_URL}/spots`, async ({ request }) => {
     if (!db.memberFromRequest(request)) return apiError(401, 'unauthorized', 'Log in to add a Spot.')
     const body = (await request.json()) as NewSpotRequest
     if (!body.name?.trim()) return apiError(422, 'invalid', 'Name the Spot.', { name: 'Name the Spot.' })
-    return HttpResponse.json(
-      summarize({ id: `member:${Date.now()}`, name: body.name, lat: body.lat, lng: body.lng, state: '', kind: 'parking_lot', bortle: 4, parking: body.overnightParking, cell: body.cellService }, body),
-      { status: 201 },
-    )
+    // The mock has no sky model: a new Spot takes the Estimated Bortle (and state) of the nearest known Spot.
+    const nearest = (await loadSpots()).reduce((a, b) => (miles(body.lat, body.lng, b.lat, b.lng) < miles(body.lat, body.lng, a.lat, a.lng) ? b : a))
+    const { hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere } = body
+    const spot: db.AddedSpot = {
+      id: `member:${Date.now()}`, name: body.name.trim(), lat: body.lat, lng: body.lng, state: nearest.state, kind: 'parking_lot',
+      bortle: nearest.bortle, parking: body.overnightParking, cell: body.cellService,
+      hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere,
+    }
+    db.added.save([...db.added.all(), spot])
+    return HttpResponse.json(summarize(spot, body), { status: 201 })
   }),
 ]
