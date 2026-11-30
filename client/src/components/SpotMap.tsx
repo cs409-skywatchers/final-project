@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
@@ -54,6 +53,17 @@ function Recenter({ center, zoom }: { center: [number, number]; zoom: number }) 
   return null
 }
 
+/** Clicking empty map closes the popup, so it also clears the selection. (A popup `remove` event would fire when the pin's icon is swapped on select.) */
+function ClearOnMapClick({ onSelect }: { onSelect?: (id: string | null) => void }) {
+  useMapEvents({ click: () => onSelect?.(null) })
+  return null
+}
+
+function PopupPeek({ spot, onSelect }: { spot: SpotSummary; onSelect?: (id: string | null) => void }) {
+  const map = useMap()
+  return <SpotPeek spot={spot} onClose={() => { map.closePopup(); onSelect?.(null) }} />
+}
+
 function Remeasure({ visible }: { visible: boolean }) {
   const map = useMap()
   useEffect(() => { if (visible) map.invalidateSize() }, [map, visible])
@@ -68,6 +78,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
       <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls}>
         <Recenter center={center} zoom={zoom} />
         <Remeasure visible={visible} />
+        <ClearOnMapClick onSelect={onSelect} />
         {controls && <ZoomControl position="topright" />}
         <TileLayer
           key={theme}
@@ -83,6 +94,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             minZoom={2}
             maxNativeZoom={8}
             opacity={0.67}
+            zIndex={2} // above the base map, which is re-added on a theme switch
             attribution='Skyglow &copy; <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz</a>'
           />
         )}
@@ -95,8 +107,8 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
               eventHandlers={{ click: () => onSelect?.(s.id) }}
             >
               {popup && (
-                <Popup closeButton={false} eventHandlers={{ remove: () => onSelect?.(null) }}>
-                  <SpotPeek spot={s} onClose={() => onSelect?.(null)} />
+                <Popup closeButton={false}>
+                  <PopupPeek spot={s} onSelect={onSelect} />
                 </Popup>
               )}
             </Marker>

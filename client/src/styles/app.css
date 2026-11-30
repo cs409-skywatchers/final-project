@@ -195,7 +195,7 @@ input { caret-color: var(--accent); }
 .aside-head { display: flex; align-items: baseline; justify-content: space-between; }
 .aside-head > span:first-child { font-size: 15px; }
 .aside-head b { font-size: 24px; font-weight: 800; }
-.aside-head span { color: var(--muted); }
+.aside-head > span:last-child { color: var(--muted); }
 .status-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; font-size: 13px; line-height: 1.3; }
 .status-grid > div { display: grid; gap: 4px; padding: 12px; }
 .status-grid > div:nth-child(2) { border-left: 1px solid var(--line-strong); }
