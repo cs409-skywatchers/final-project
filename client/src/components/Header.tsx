@@ -6,7 +6,7 @@ import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 import { useTheme } from '../state/theme'
 import { useParamUpdater } from '../lib/useParamUpdater'
-import { Locate, Moon, Search, Spark, Sun, User } from './Icons'
+import { Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
 
 export const ADD_REASON = 'Log in to add a new spot to the map.'
 
@@ -25,6 +25,7 @@ function AccountMenu() {
   return (
     <div className="account" ref={ref}>
       <button className="account-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen(!open)}>
+        <Menu size={18} />
         <span className="avatar">{member ? member.username[0].toUpperCase() : <User size={16} />}</span>
       </button>
       {open && (

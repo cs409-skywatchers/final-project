@@ -11,7 +11,7 @@ import { useSession } from '../state/session'
 
 const PAGE = 30
 // Central Illinois: the map opens here whatever the starting point.
-const ILLINOIS: [number, number] = [40.0, -89.0]
+const ILLINOIS: [number, number] = [40.1, -88.6]
 
 export default function Browse() {
   const { filters, set, clear } = useFilters()
@@ -82,7 +82,7 @@ export default function Browse() {
           <SpotMap
             spots={spots ?? []}
             center={ILLINOIS}
-            zoom={7}
+            zoom={8}
             selectedId={selectedId}
             onSelect={setSelectedId}
             popup={!isMobile}

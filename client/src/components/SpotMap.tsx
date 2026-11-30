@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import { useEffect } from 'react'
 import type { SpotSummary } from '../api'
@@ -47,8 +47,9 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
   const [skyglow, setSkyglow] = useState(false)
   return (
     <div className="map">
-      <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={controls} scrollWheelZoom={controls}>
+      <MapContainer center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls}>
         <Recenter center={center} zoom={zoom} />
+        {controls && <ZoomControl position="topright" />}
         <TileLayer
           key={theme}
           url={`https://{s}.basemaps.cartocdn.com/${BASEMAP[theme]}/{z}/{x}/{y}{r}.png`}
@@ -66,7 +67,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             attribution='Skyglow &copy; <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz</a>'
           />
         )}
-        <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={50}>
+        <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={40}>
           {spots.map((s) => (
             <Marker
               key={s.id}

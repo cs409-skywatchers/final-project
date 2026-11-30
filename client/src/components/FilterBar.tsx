@@ -1,6 +1,6 @@
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useSession } from '../state/session'
-import { Heart } from './Icons'
+import { Heart, Signal } from './Icons'
 
 export const BORTLES = ['3', '4', '5'] as const
 export const DISTANCES = ['50', '100', '150', 'any'] as const
@@ -40,8 +40,8 @@ export default function FilterBar({ filters, set, count }: { filters: Filters; s
           <button key={b} aria-pressed={filters.bortle === b} onClick={() => set({ bortle: b })}>≤ {b}</button>
         ))}
       </div>
-      <button className="chip" aria-pressed={filters.parking} onClick={() => toggle('parking', filters.parking)}>Overnight parking</button>
-      <button className="chip" aria-pressed={filters.cell} onClick={() => toggle('cell', filters.cell)}>Cell service</button>
+      <button className="chip" aria-pressed={filters.parking} onClick={() => toggle('parking', filters.parking)}><span className="glyph" aria-hidden="true">P</span>Overnight parking</button>
+      <button className="chip" aria-pressed={filters.cell} onClick={() => toggle('cell', filters.cell)}><Signal size={16} />Cell service</button>
       <label className="chip">
         <span className="sr-only">Distance</span>
         <select aria-label="Distance" value={filters.dist} onChange={(e) => set({ dist: e.target.value === DEFAULT_DISTANCE ? null : e.target.value })}>
