@@ -128,8 +128,9 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
     terrain: row.terrain ?? null,
     horizon: row.horizon_notes ?? null,
     parkingNote: row.parking_notes ?? null,
-    hazards: null, // free text today; structured lists are contract "Backend ask" 4
-    viewingDirections: null,
+    // null = unknown, [] = none reported (migration 005)
+    hazards: row.hazards ?? null,
+    viewingDirections: row.viewing_directions ?? null,
     rating: toRating(row, { categories: true }),
     photoCount: row.photo_count ?? 0,
     heroCameraSettings: cameraSettings(heroPhoto),
