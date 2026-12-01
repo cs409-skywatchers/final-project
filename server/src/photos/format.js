@@ -1,0 +1,13 @@
+import { cameraSettings } from '../spots/format.js';
+
+export function toPhoto(row, spotKey, urlFor) {
+    return {
+        id: row.id,
+        spotId: spotKey,
+        kind: row.kind,
+        cameraSettings: cameraSettings(row),
+        author: row.users ? { id: row.users.id, username: row.users.username } : { id: null, username: 'Former member' },
+        createdAt: row.created_at,
+        url: row.storage_path ? urlFor(row.storage_path) : null,
+    };
+}
