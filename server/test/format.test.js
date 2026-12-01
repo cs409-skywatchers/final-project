@@ -100,4 +100,15 @@ test('toDetail fills the SpotDetail fields', () => {
   assert.deepEqual(d.reviews[0].author, { id: 'u1', username: 'nate' });
   assert.equal(d.fieldUpdates[0].author.username, 'Former member');
   assert.equal(d.fieldUpdates[0].kind, 'other');
+  assert.equal(d.hazards, null); // unknown when get_spot doesn't say
+  assert.equal(d.viewingDirections, null);
+});
+
+test('toDetail passes hazards and viewing directions through, keeping [] as "none reported"', () => {
+  const d = toDetail(
+    { ...row, hazards: ['wildlife', 'unlit_trail'], viewing_directions: [] },
+    { reviews: [], fieldUpdates: [], heroPhoto: null }
+  );
+  assert.deepEqual(d.hazards, ['wildlife', 'unlit_trail']);
+  assert.deepEqual(d.viewingDirections, []);
 });
