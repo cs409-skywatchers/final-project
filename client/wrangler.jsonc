@@ -1,0 +1,13 @@
+// Cloudflare Workers Builds deploys the built client as static assets (Worker "final-project").
+// Dashboard build settings: root directory "client", build command
+// "npm run lint && npm run typecheck && npm test && npm run build", deploy command "npx wrangler deploy",
+// build variables VITE_USE_MOCKS=true and NODE_VERSION=22.
+{
+  "name": "final-project",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    // React Router handles every path, so unknown paths serve index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
