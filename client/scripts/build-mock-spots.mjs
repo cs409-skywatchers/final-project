@@ -2,12 +2,10 @@
 // Run: npm run mock-spots
 import { readFileSync, writeFileSync } from 'node:fs'
 
+import { catalogueAccess } from '../../shared/catalogue.mjs'
+
 const src = new URL('../../skywindow-map/data/spots.ndjson', import.meta.url)
 const out = new URL('../src/mocks/data/spots.json', import.meta.url)
-
-// Unknown stays unknown: only a reported yes/no (or an operator restriction) becomes an answer.
-const parking = (s) => (s === 'operator_restriction' ? 'no' : 'unknown')
-const cell = (s) => (s === 'reported_yes' ? 'yes' : s === 'reported_no' ? 'no' : 'unknown')
 
 const spots = readFileSync(src, 'utf8')
   .trim()
@@ -23,8 +21,7 @@ const spots = readFileSync(src, 'utf8')
       state: s.state,
       kind: s.kind,
       bortle: s.bortleEstimate,
-      parking: parking(s.overnightParking.status),
-      cell: cell(s.cell.status),
+      ...catalogueAccess(s),
       ...(s.feeConfirmedFree ? { free: true } : {}),
     }
   })

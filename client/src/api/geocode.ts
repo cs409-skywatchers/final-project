@@ -10,7 +10,7 @@ export async function geocode(name: string, near: Place, signal?: AbortSignal): 
   if (!res.ok) throw new Error('Place search failed')
   const { results } = (await res.json()) as { results?: GeocodeResult[] }
   // Several towns share a name; the one nearest the current start is the one meant.
-  const dist = (r: GeocodeResult) => Math.hypot(r.latitude - near.lat, (r.longitude - near.lng) * Math.cos((near.lat * Math.PI) / 180))
+  const dist = (r: GeocodeResult) => Math.hypot(r.latitude - near.lat, (((r.longitude - near.lng + 540) % 360) - 180) * Math.cos((near.lat * Math.PI) / 180))
   const r = results?.reduce((best, c) => (dist(c) < dist(best) ? c : best))
   return r ? { label: r.admin1 ? `${r.name}, ${r.admin1}` : r.name, lat: r.latitude, lng: r.longitude } : null
 }

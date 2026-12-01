@@ -54,7 +54,17 @@ export interface Rating {
 }
 
 /** What Browse needs for a card or a pin. */
+export interface CatalogueEvidence {
+  report: string
+  carriers: string[]
+  nearbyTests: number
+  parkingScope: string | null
+  parkingSource: string | null
+  referencePhotos: { url: string; caption: string; credit: string; kind: string }[]
+}
+
 export interface SpotSummary {
+  evidence?: CatalogueEvidence
   id: string
   name: string
   lat: number

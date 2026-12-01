@@ -31,9 +31,10 @@ export const spotHandlers = [
 
     const hidden = { overnightParking: 0, cellService: 0 }
     const spots = (await loadSpots())
+      .filter(s => miles(origin.lat, origin.lng, s.lat, s.lng) <= maxDistance)
       .map((s) => summarize(s, origin))
       .filter((s) => {
-        if (s.distanceMi > maxDistance || s.estimatedBortle > maxBortle || (savedOnly && !savedIds.has(s.id))) return false
+        if (s.estimatedBortle > maxBortle || (savedOnly && !savedIds.has(s.id))) return false
         const parkingOk = !wantParking || s.overnightParking === 'yes'
         const cellOk = !wantCell || s.cellService === 'yes'
         if (parkingOk && cellOk) return true

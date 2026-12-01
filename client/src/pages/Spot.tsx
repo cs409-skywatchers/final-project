@@ -71,8 +71,13 @@ export default function Spot() {
     : { mark: '?', cls: 'hl-no', title: <>{label}: {unknown}</> }
   const highlights = [
     { mark: '★', cls: spot.estimatedBortle <= 4 ? 'hl-star' : 'hl-no', title: `Estimated Bortle ${spot.estimatedBortle}`, sub: spot.estimatedBortle <= 4 ? 'Dark enough for the Milky Way core.' : 'Some skyglow near the horizon.' },
-    { ...answer(spot.overnightParking, 'Overnight parking'), sub: null },
-    { ...answer(spot.cellService, 'Cell service'), sub: null },
+    { ...answer(spot.overnightParking, 'Overnight parking'), sub: spot.evidence?.parkingScope },
+    { ...answer(spot.cellService, 'Cell service'), sub: spot.evidence && [
+      spot.evidence.report === 'reported_limited' && 'Park reports limited signal.',
+      spot.evidence.report === 'reported_conditional' && 'Park reports conditional signal.',
+      spot.evidence.carriers.length > 0 && 'Predicted outdoor coverage: ' + spot.evidence.carriers.join(', ') + '.',
+      spot.evidence.nearbyTests > 0 && spot.evidence.nearbyTests + ' mobile tests in the same map tile.',
+    ].filter(Boolean).join(' ') },
     ...(spot.hazards?.length ? [{ mark: '!', cls: 'hl-warn', title: 'Watch out', sub: spot.hazards.map((h) => HAZARD_LABEL[h]).join(', ') }] : []),
   ]
   const hero = spot.photoCount > 0

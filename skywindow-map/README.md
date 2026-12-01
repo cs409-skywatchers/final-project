@@ -21,3 +21,9 @@ After merging the workflow into the default branch, set the Actions secret `NPS_
 ## Frontend handoff
 
 Embed `index.html` in a same-origin iframe. Selecting a pin sends `skywindow:spot-selected` with its stable `id`. Add `?pick=1` to receive `skywindow:location-picked` with `[longitude, latitude]`.
+
+### Daily refresh and database sync
+
+Apply Supabase migration 005 and configure repository Actions secrets `NPS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. After the workflow reaches the default branch, run **Refresh SkyWindow US data** once. Check both the published `skywindow-data/data/manifest.json` and the final Supabase sync step. Each sync reads the exact validated snapshot and upserts the source rows in one transaction. Existing spot IDs and attached reviews/photos are preserved. Production Browse must use the live API to see database updates. Mock mode uses the catalogue packaged at client build time.
+
+For a local check, run `node server/scripts/import-catalogue.js --dry-run`. Set `CATALOGUE_FILE` to use a different snapshot. Kemil Beach is the positive example for overnight observing access. Its permission is limited to active night-sky viewing. The cell-service switch requires a positive site report. The additional controls match FCC outdoor carrier predictions and nearby Ookla mobile tests independently.

@@ -30,6 +30,7 @@ export function toRating(row, { categories = false } = {}) {
 /** A list_spots / get_spot row -> SpotSummary. */
 export function toSummary(row) {
   return {
+    ...(row.catalogue_evidence && { evidence: row.catalogue_evidence }),
     id: spotId(row),
     name: row.name,
     lat: row.lat,
@@ -127,7 +128,7 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
     gettingThere: row.access_tips ?? null,
     terrain: row.terrain ?? null,
     horizon: row.horizon_notes ?? null,
-    parkingNote: row.parking_notes ?? null,
+    parkingNote: row.parking_notes ?? row.catalogue_evidence?.parkingScope ?? null,
     hazards: null, // free text today; structured lists are contract "Backend ask" 4
     viewingDirections: null,
     rating: toRating(row, { categories: true }),

@@ -26,7 +26,7 @@ export const editReview = (id: string, body: ReviewRequest) => request<Review>(`
 export const listFieldUpdates = (id: string) => request<FieldUpdate[]>(`${sp(id)}/field-updates`)
 export const createFieldUpdate = (id: string, body: FieldUpdateRequest) =>
   request<FieldUpdate>(`${sp(id)}/field-updates`, { method: 'POST', body })
-export const listPhotos = (id: string) => request<PhotosResponse>(`${sp(id)}/photos`)
+export const listPhotos = (id: string, signal?: AbortSignal) => request<PhotosResponse>(`${sp(id)}/photos`, { signal })
 export const uploadPhoto = (id: string, p: { file: File; kind: Photo['kind']; cameraSettings: string }) => {
   const body = new FormData()
   body.set('file', p.file)

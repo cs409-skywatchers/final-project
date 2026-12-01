@@ -103,8 +103,10 @@ def run(out, cache, capture=None):
             inputs["nasaDateStatus"] = "unavailable"
             print(f"NASA date metadata unavailable. The WMS link still uses the NASA default: {exc}")
     source_day = dt.datetime.strptime(snapshot.strip(), "%B %d, %Y").date()
-    if not 0 <= (today - source_day).days <= 4 and not capture:
-        raise ValueError(f"Nightly location source stalled: {source_day}")
+    if not capture and source_day > today:
+        raise ValueError(f"Campground source has a future release date: {source_day}")
+    if not capture and (today - source_day).days > 4:
+        print(f"Using the latest available campground release ({source_day}); other sources refresh independently.")
     year = atlas_year(html)
     camps = list(csv.DictReader(io.StringIO(camp_text)))
     reports, public_status = public_cell_pages(camps, public_pages)

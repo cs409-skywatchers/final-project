@@ -8,6 +8,7 @@ export const apiError = (status: number, code: string, message: string, fields?:
 
 export interface RawSpot {
   id: string; name: string; lat: number; lng: number; state: string; kind: SpotSummary['kind']
+  evidence?: SpotSummary['evidence']
   bortle: number; parking: Answer; cell: Answer; free?: true
 }
 
@@ -43,6 +44,7 @@ export function summarize(s: RawSpot, origin: { lat: number; lng: number }): Spo
   const { stars: [acc, dark, safe], count } = ratingsFor(s.id)
   return {
     id: s.id, name: s.name, lat: s.lat, lng: s.lng, state: s.state, kind: s.kind,
+    evidence: s.evidence,
     estimatedBortle: s.bortle,
     overnightParking: c?.overnightParking ?? s.parking,
     cellService: c?.cellService ?? s.cell,
@@ -61,7 +63,7 @@ export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Om
     gettingThere: c?.gettingThere ?? mine?.gettingThere ?? null,
     terrain: c?.terrain ?? mine?.terrain ?? null,
     horizon: c?.horizon ?? mine?.horizon ?? null,
-    parkingNote: c?.parkingNote ?? mine?.parkingNote ?? null,
+    parkingNote: c?.parkingNote ?? mine?.parkingNote ?? s.evidence?.parkingScope ?? null,
     hazards: c?.hazards ?? mine?.hazards ?? null,
     viewingDirections: c?.viewingDirections ?? mine?.viewingDirections ?? null,
     rating: summary.rating ? { ...summary.rating, accessibility: avg(ratingsFor(s.id).stars[0]), darkness: avg(ratingsFor(s.id).stars[1]), safety: avg(ratingsFor(s.id).stars[2]) } : null,

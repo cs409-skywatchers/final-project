@@ -11,6 +11,8 @@ export interface Filters {
   dist: string
   parking: boolean
   cell: boolean
+  carrier?: string
+  tested?: boolean
   saved: boolean
 }
 
@@ -23,9 +25,11 @@ export function useFilters() {
     dist: DISTANCES.includes(dist as never) ? dist! : DEFAULT_DISTANCE,
     parking: params.get('parking') === 'yes',
     cell: params.get('cell') === 'yes',
+    carrier: params.get('carrier') || undefined,
+    tested: params.get('tested') === '1',
     saved: params.get('saved') === '1',
   }
-  const clear = () => patch({ bortle: null, dist: null, parking: null, cell: null, saved: null })
+  const clear = () => patch({ bortle: null, dist: null, parking: null, cell: null, carrier: null, tested: null, saved: null })
   return { filters, set: patch, clear }
 }
 
@@ -33,7 +37,7 @@ type Setter = ReturnType<typeof useFilters>['set']
 
 /** How many filters are on; the default distance is not one. */
 export const activeCount = (f: Filters) =>
-  Number(!!f.bortle) + Number(f.dist !== DEFAULT_DISTANCE) + Number(f.parking) + Number(f.cell) + Number(f.saved)
+  Number(!!f.bortle) + Number(f.dist !== DEFAULT_DISTANCE) + Number(f.parking) + Number(f.cell) + Number(!!f.carrier) + Number(!!f.tested) + Number(f.saved)
 
 export function FiltersButton({ filters, open, onClick }: { filters: Filters; open: boolean; onClick: () => void }) {
   const n = activeCount(filters)
@@ -46,7 +50,7 @@ export function FiltersButton({ filters, open, onClick }: { filters: Filters; op
 }
 
 /** Expands down from the bar (a bottom sheet on a phone). `count` is how many Spots the list would show. */
-export function FilterPanel({ filters, set, clear, count, onDone }: { filters: Filters; set: Setter; clear: () => void; count: number | null; onDone: () => void }) {
+export function FilterPanel({ filters, set, clear, count, carriers, onDone }: { filters: Filters; carriers: string[]; set: Setter; clear: () => void; count: number | null; onDone: () => void }) {
   const { requireLogin } = useSession()
   const toggle = (key: 'parking' | 'cell', on: boolean) => set({ [key]: on ? null : 'yes' })
   return (
@@ -69,8 +73,19 @@ export function FilterPanel({ filters, set, clear, count, onDone }: { filters: F
         <h2>Good to know</h2>
         <div className="fp-chips">
           <button className="chip" aria-pressed={filters.parking} onClick={() => toggle('parking', filters.parking)}><span className="glyph" aria-hidden="true">P</span>Overnight parking</button>
-          <button className="chip" aria-pressed={filters.cell} onClick={() => toggle('cell', filters.cell)}><Signal size={16} />Cell service</button>
+          <button title="Positive site report" className="chip" aria-pressed={filters.cell} onClick={() => toggle('cell', filters.cell)}><Signal size={16} />Cell service</button>
         </div>
+      </div>
+      <div className="fp-row">
+        <h2>Cell coverage evidence</h2>
+        <label>Predicted outdoor coverage
+          <select aria-label="Predicted outdoor coverage" value={filters.carrier ?? ''} onChange={e => set({ carrier: e.target.value || null })}>
+            <option value="">All spots</option>
+            <option value="any">Any predicted carrier</option>
+            {carriers.map(name => <option key={name}>{name}</option>)}
+          </select>
+        </label>
+        <button className="chip" aria-pressed={!!filters.tested} onClick={() => set({ tested: filters.tested ? null : '1' })}>Nearby mobile test</button>
       </div>
       <div className="fp-row">
         <h2>Distance</h2>

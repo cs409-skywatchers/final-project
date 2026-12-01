@@ -1,15 +1,36 @@
 import { Link } from 'react-router'
-import type { SpotSummary } from '../api'
+import { useEffect, useState } from 'react'
+import { listPhotos, type SpotSummary } from '../api'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import NightArt from './NightArt'
 import { Close } from './Icons'
 
 /** The map's small card for the selected pin: a popup on desktop, a bottom card on a phone. */
 export default function SpotPeek({ spot, onClose }: { spot: SpotSummary; onClose?: () => void }) {
+  const [uploads, setUploads] = useState<{ id: string; photos: { url: string; caption: string; kind: string }[] } | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    listPhotos(spot.id, controller.signal).then(result => {
+      const photos = (['daytime', 'night'] as const).flatMap(kind => {
+        const match = result[kind].find(p => p.url)
+        return match?.url ? [{ url: match.url, caption: kind + ' photo by ' + match.author.username, kind }] : []
+      })
+      if (!controller.signal.aborted) setUploads({ id: spot.id, photos })
+    }).catch(() => { /* Catalogue photos remain available. */ })
+    return () => controller.abort()
+  }, [spot.id])
+  const references = (spot.evidence?.referencePhotos ?? []).map(p => ({
+    url: p.url, caption: [p.caption, p.credit].filter(Boolean).join(' · '),
+    kind: p.kind === 'night_reference' ? 'night' : 'daytime',
+  }))
+  const candidates = [...(uploads?.id === spot.id ? uploads.photos : []), ...references]
+  const photos = candidates.filter((p, i) => candidates.findIndex(other => other.kind === p.kind) === i)
   return (
     <div className="peek">
       <Link className="peek-link" to={spotPath(spot.id)}>
-        <span className="peek-img"><NightArt seed={spot.id} /></span>
+        <span className={'peek-img' + (photos.length ? ' with-photos' : '')}>
+          {photos.length ? photos.map(p => <img key={p.kind} src={p.url} alt={p.caption || p.kind + ' reference photo'} title={p.caption} />) : <NightArt seed={spot.id} />}
+        </span>
         <span className="peek-body">
           <span className="peek-title">
             <b>{spot.name}</b>
