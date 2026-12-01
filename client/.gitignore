@@ -1,5 +1,5 @@
 dist
 .wrangler
-.env.local
+*.local
 # Generated from skywindow-map/data/spots.ndjson by npm install (scripts/build-mock-spots.mjs)
 src/mocks/data/spots.json
