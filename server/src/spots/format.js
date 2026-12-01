@@ -35,7 +35,10 @@ export function toSummary(row) {
     lat: row.lat,
     lng: row.lng,
     state: row.state,
-    kind: row.kind,
+    // Member spots have no kind (null in the database), but the contract's SpotKind has no
+    // value for them and the client labels every card by kind. 'parking_lot' matches the
+    // client's mock until the contract gets a kind for member spots.
+    kind: row.kind ?? 'parking_lot',
     estimatedBortle: row.bortle == null ? null : Number(row.bortle),
     overnightParking: toAnswer(row.has_overnight_parking),
     cellService: toAnswer(row.has_cell_service),
