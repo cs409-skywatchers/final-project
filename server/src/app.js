@@ -5,6 +5,7 @@ import { supabase } from './db.js';
 import { ApiError, errorHandler } from './errors.js';
 import { spotsRouter } from './routes/spots.js';
 import { authRouter, meRouter } from './routes/auth.js';
+import {photosRouter} from './routes/photos.js';
 
 const app = express();
 
@@ -21,6 +22,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/spots', spotsRouter);
+app.use('/api/spots', photosRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/me', meRouter);
 
