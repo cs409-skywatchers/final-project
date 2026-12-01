@@ -1,89 +1,93 @@
-import {Router} from 'express'
-import bcrypt from 'bcryptjs'
-import {z} from 'zod'
-import {supabase} from "../db.js";
-import {setAuthCookie, clearAuthCookie} from "../auth.js";
-import {requireAuth} from "../middleware/requireAuth.js";
+import { Router } from 'express';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import { supabase } from '../db.js';
+import { ApiError } from '../errors.js';
+import { signToken } from '../auth.js';
+import { requireAuth } from '../middleware/requireAuth.js';
 
-const router = Router()
+export const authRouter = Router();
+export const meRouter = Router();
 
-const registerSchema = z.object({
-    email: z.string().trim().toLowerCase().email().max(254),
-    username: z.string().trim().min(3).max(30),
-    password: z.string().min(8, 'Password must be at least 8 characters')
-        .refine((p)=>Buffer.byteLength(p)<=72,'Password is too long')
-})
-
-router.post('/register',async (req,res) => {
-    const parsed = registerSchema.safeParse(req.body ?? {})
-    if (!parsed.success){
-        return res.status(400).json({
-            error: 'validation_error',
-            fields: parsed.error.flatten().fieldErrors
-        })
-    }
-    const {email, username, password} = parsed.data
-    const password_hash = await bcrypt.hash(password, 12)
-    const {data,error} = await supabase.from('users').insert({email, username, password_hash})
-        .select('id,email,username,created_at').single()
-    if (error){
-        if (error.code === '23505'){
-            const field = error.message.includes('username') ? 'username':'email'
-            return res.status(409).json({error:'already_exists',field})
-        }
-        console.error(error)
-        return res.status(500).json({error:'server_error'})
-    }
-    setAuthCookie(res,data.id)
-    res.status(201).json({user:data})
-})
+const signupSchema = z.object({
+    username: z.string().trim().min(3, 'Use 3 to 30 characters.').max(30, 'Use 3 to 30 characters.'),
+    email: z.string().trim().toLowerCase().email('Enter a valid email address.').max(254),
+    password: z
+        .string()
+        .min(8, 'Use at least 8 characters.')
+        .refine((p) => Buffer.byteLength(p) <= 72, 'That password is too long.'),
+});
 
 const loginSchema = z.object({
-    email: z.string().trim().toLowerCase().email(),
-    password: z.string().min(1)
-})
+    email: z.string().trim().toLowerCase().email('Enter a valid email address.'),
+    password: z.string().min(1, 'Enter your password.'),
+});
 
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password',12)
-
-router.post('/login',async (req,res) => {
-    const parsed = loginSchema.safeParse(req.body ?? {})
-    if (!parsed.success){
-        return res.status(400).json({error: 'validation_error'})
+// zod issues -> the contract's { fieldName: message } map (first message per field)
+function fieldsFrom(error) {
+    const fields = {};
+    for (const issue of error.issues) {
+        const key = issue.path[0];
+        if (key !== undefined && !(key in fields)) fields[key] = issue.message;
     }
-    const {email,password} = parsed.data
-    const {data: user, error} = await supabase.from('users')
-        .select('id,email,username,password_hash,created_at').eq('email',email).maybeSingle()
-    if (error){
-        console.error(error)
-        return res.status(500).json({error:'server_error'})
-    }
-    const ok = await bcrypt.compare(password,user?.password_hash ?? DUMMY_HASH)
-    if (!user || !ok){
-        return res.status(401).json({error:'invalid_credentials'})
-    }
+    return fields;
+}
 
-    setAuthCookie(res,user.id)
-    const {password_hash, ...safeUser} = user
-    res.json({user: safeUser})
-})
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
 
-router.get('/me',requireAuth,async (req,res) => {
-    const {data: user, error} = await supabase.from('users').select('id,email,username,created_at')
-        .eq('id',req.userId).maybeSingle()
-    if (error){
-        console.error(error)
-        return res.status(500).json({error:'server_error'})
+authRouter.post('/signup', async (req, res) => {
+    const parsed = signupSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
     }
-    if (!user){
-        clearAuthCookie(res)
-        return res.status(401).json({error:'auth_required'})
+    const { username, email, password } = parsed.data;
+    const password_hash = await bcrypt.hash(password, 12);
+
+    const { data, error } = await supabase
+        .from('users')
+        .insert({ username, email, password_hash })
+        .select('id, username, email')
+        .single();
+
+    if (error) {
+        if (error.code === '23505') {
+            const field = error.message.includes('username') ? 'username' : 'email';
+            const message = field === 'username' ? 'That username is taken.' : 'An account with that email already exists.';
+            throw new ApiError(409, 'conflict', message, { [field]: message });
+        }
+        throw error;
     }
-    res.json({user})
-})
+    res.status(201).json({ token: signToken(data.id), member: data });
+});
 
-router.post('/logout',(_req,res) => {
-    clearAuthCookie(res)
-    res.status(204).end()
-})
+authRouter.post('/login', async (req, res) => {
+    const parsed = loginSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
+    }
+    const { email, password } = parsed.data;
 
-export default router
+    const { data: user, error } = await supabase
+        .from('users')
+        .select('id, username, email, password_hash')
+        .eq('email', email)
+        .maybeSingle();
+    if (error) throw error;
+
+    const ok = await bcrypt.compare(password, user?.password_hash ?? DUMMY_HASH);
+    if (!user || !ok) throw new ApiError(401, 'invalid_credentials', 'Wrong email or password.');
+
+    const { password_hash, ...member } = user;
+    res.json({ token: signToken(user.id), member });
+});
+
+meRouter.get('/', requireAuth, async (req, res) => {
+    const { data: member, error } = await supabase
+        .from('users')
+        .select('id, username, email')
+        .eq('id', req.userId)
+        .maybeSingle();
+    if (error) throw error;
+    if (!member) throw new ApiError(401, 'unauthorized', 'Log in to continue.');
+    res.json(member);
+});
