@@ -10,7 +10,7 @@ CS 409 final project, team Skywatchers.
 - Server: Node.js and Express 5, a REST API under `/api`.
 - Database: Supabase (PostgreSQL with PostGIS, plus Storage for photos). Only the server talks to Supabase.
 - Map data: `skywindow-map/` holds the imported spots and light-pollution layers. A GitHub Action refreshes them daily.
-- Hosting: the client is deployed as a Cloudflare Worker with static assets (`client/wrangler.jsonc`).
+- Hosting: Cloudflare Workers. The client is a Worker with static assets (`client/wrangler.jsonc`) and the API is a Worker running the Express app (`server/wrangler.jsonc`).
 
 ## Running locally
 
@@ -33,7 +33,7 @@ Open http://localhost:5173. `client/.env.development` sets `VITE_USE_MOCKS=true`
 
    ```sh
    cd server
-   cp .env.example .env   # fill in SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+   cp .env.example .env   # fill in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and JWT_SECRET
    npm install
    npm run import:catalogue   # first time only: loads the imported spots into the spots table
    npm run dev
@@ -48,6 +48,15 @@ Open http://localhost:5173. `client/.env.development` sets `VITE_USE_MOCKS=true`
 cd client && npm run lint && npm run typecheck && npm test
 cd server && npm test
 ```
+
+## Deployment
+
+- Client: https://skywindow.aali274.workers.dev
+- API: https://skywindow-api.aali274.workers.dev/api/health
+
+Each is its own Worker. `server/src/worker.js` runs the same Express app as `npm run dev`. The API reads `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `JWT_SECRET` from Worker secrets. To change one, run `npx wrangler secret put <NAME>` in `server/`. `CLIENT_ORIGIN` in `server/wrangler.jsonc` sets which site CORS allows.
+
+To run the API under the Workers runtime locally, put those secrets in `server/.dev.vars` (git-ignored) and run `npm run dev:worker`. To deploy by hand, run `npm run deploy` in `server/`.
 
 ## Docs
 
