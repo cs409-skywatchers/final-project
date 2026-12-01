@@ -4,6 +4,7 @@ import cors from 'cors';
 import { supabase } from './db.js';
 import { ApiError, errorHandler } from './errors.js';
 import { spotsRouter } from './routes/spots.js';
+import { authRouter, meRouter } from './routes/auth.js';
 
 const app = express();
 
@@ -20,6 +21,8 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.use('/api/spots', spotsRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/me', meRouter);
 
 // Unknown routes and every thrown error answer in the contract's error shape.
 app.use('/api', () => {
