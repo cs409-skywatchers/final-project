@@ -1,0 +1,15 @@
+// The API runs as the Worker "skywindow-api".
+// Secrets (not in this file): npx wrangler secret put SUPABASE_URL, then SUPABASE_SERVICE_ROLE_KEY.
+// With nodejs_compat, vars and secrets show up on process.env, so the Express code reads them as it does under Node.
+{
+  "name": "skywindow-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true, // https://skywindow-api.aali274.workers.dev
+  "preview_urls": false,
+  "vars": {
+    // The deployed client; CORS only lets this origin call the API.
+    "CLIENT_ORIGIN": "https://skywindow.aali274.workers.dev"
+  }
+}

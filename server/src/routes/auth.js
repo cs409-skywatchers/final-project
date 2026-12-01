@@ -33,7 +33,9 @@ function fieldsFrom(error) {
     return fields;
 }
 
-const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 12);
+// bcrypt hash of 'not-a-real-password' at cost 12. It's a constant because Workers forbid
+// random numbers (the salt) while the module loads, so hashSync can't run at the top level.
+const DUMMY_HASH = '$2b$12$zN0zd7SPKQleO1Jy8gFzauXDtfHlX.Y42ErWrvjJocqk6wuc7.niO';
 
 authRouter.post('/signup', async (req, res) => {
     const parsed = signupSchema.safeParse(req.body ?? {});
