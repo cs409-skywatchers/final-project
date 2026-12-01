@@ -1,0 +1,103 @@
+// npm test  (Node's built-in test runner; no database needed)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { cameraSettings, filterSpots, toDetail, toSummary } from '../src/spots/format.js';
+
+const row = {
+  id: '29e41a25-a9c5-4f0f-989a-2dfe2c40f2cb',
+  source_id: 'atlas:10000167',
+  name: 'Tail Race Campground',
+  state: 'WY',
+  kind: 'campground',
+  lat: 42.0244,
+  lng: -110.0609,
+  bortle: 4.5,
+  has_overnight_parking: null,
+  has_cell_service: false,
+  entrance_fee: 0,
+  distance_m: 16093.44, // 10 miles
+  review_count: 0,
+};
+
+test('toSummary maps a catalogue row to a SpotSummary', () => {
+  assert.deepEqual(toSummary(row), {
+    id: 'atlas:10000167',
+    name: 'Tail Race Campground',
+    lat: 42.0244,
+    lng: -110.0609,
+    state: 'WY',
+    kind: 'campground',
+    estimatedBortle: 4.5,
+    overnightParking: 'unknown',
+    cellService: 'no',
+    free: true,
+    distanceMi: 10,
+    rating: null,
+  });
+});
+
+test('a user-added spot (no source_id) uses its uuid; fees map to free', () => {
+  const s = toSummary({ ...row, source_id: null, entrance_fee: '5.00' });
+  assert.equal(s.id, row.id);
+  assert.equal(s.free, false);
+  assert.equal(toSummary({ ...row, entrance_fee: null }).free, null);
+});
+
+test('rating averages the three categories', () => {
+  const rated = { ...row, review_count: 2, avg_access: '4.5', avg_darkness: '5', avg_safety: '3.5' };
+  assert.deepEqual(toSummary(rated).rating, { average: 4.3, count: 2 });
+  assert.deepEqual(toDetail(rated, { reviews: [], fieldUpdates: [], heroPhoto: null }).rating, {
+    average: 4.3, count: 2, accessibility: 4.5, darkness: 5, safety: 3.5,
+  });
+});
+
+test('filterSpots: yes-only filters, hiddenUnknown, darkest then nearest', () => {
+  const s = (id, bortle, distanceMi, overnightParking, cellService) =>
+    ({ id, estimatedBortle: bortle, distanceMi, overnightParking, cellService });
+  const all = [
+    s('a', 3, 50, 'yes', 'yes'),
+    s('b', 2, 80, 'yes', 'unknown'),
+    s('c', 2, 10, 'unknown', 'yes'),
+    s('d', 3, 5, 'no', 'yes'),
+    s('e', 4.5, 1, 'yes', 'yes'),
+  ];
+
+  assert.deepEqual(filterSpots(all).spots.map((x) => x.id), ['c', 'b', 'd', 'a', 'e']);
+
+  const parking = filterSpots(all, { overnightParking: true });
+  assert.deepEqual(parking.spots.map((x) => x.id), ['b', 'a', 'e']);
+  assert.deepEqual(parking.hiddenUnknown, { overnightParking: 1, cellService: 0 }); // c
+
+  const both = filterSpots(all, { overnightParking: true, cellService: true });
+  assert.deepEqual(both.spots.map((x) => x.id), ['a', 'e']);
+  assert.deepEqual(both.hiddenUnknown, { overnightParking: 1, cellService: 1 }); // c, b
+});
+
+test('cameraSettings formats like the contract example', () => {
+  assert.equal(
+    cameraSettings({ camera_model: 'Sony A7 III', focal_length_mm: '20.0', aperture: '1.8', shutter_seconds: '15.000000', iso: 3200 }),
+    'Sony A7 III · 20mm · f/1.8 · 15s · ISO 3200'
+  );
+  assert.equal(cameraSettings({ shutter_seconds: '0.004000' }), '1/250s');
+  assert.equal(cameraSettings({}), null);
+  assert.equal(cameraSettings(null), null);
+});
+
+test('toDetail fills the SpotDetail fields', () => {
+  const d = toDetail(
+    { ...row, access_tips: 'Pullout past mile 4', terrain: null, horizon_notes: 'Open south', parking_notes: null, photo_count: 2 },
+    {
+      reviews: [{ id: 'r1', rating_access: 4, rating_darkness: 5, rating_safety: 4, body: 'Great', created_at: '2026-11-01T00:00:00Z', users: { id: 'u1', username: 'nate' } }],
+      fieldUpdates: [{ id: 'f1', message: 'Road washed out', created_at: '2026-11-02T00:00:00Z', users: null }],
+      heroPhoto: { camera_model: 'Sony A7 III', iso: 3200 },
+    }
+  );
+  assert.equal(d.gettingThere, 'Pullout past mile 4');
+  assert.equal(d.horizon, 'Open south');
+  assert.equal(d.photoCount, 2);
+  assert.equal(d.heroCameraSettings, 'Sony A7 III · ISO 3200');
+  assert.equal(d.reviews[0].spotId, 'atlas:10000167');
+  assert.deepEqual(d.reviews[0].author, { id: 'u1', username: 'nate' });
+  assert.equal(d.fieldUpdates[0].author.username, 'Former member');
+  assert.equal(d.fieldUpdates[0].kind, 'other');
+});
