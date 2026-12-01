@@ -72,13 +72,13 @@ spotsRouter.get('/:id', async (req, res) => {
   const [reviews, fieldUpdates, heroPhoto] = await Promise.all([
     supabase
       .from('reviews')
-      .select('id, rating_access, rating_darkness, rating_safety, body, created_at, users(id, username)')
+      .select('id, rating_access, rating_darkness, rating_safety, body, camera_settings, created_at, updated_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(4),
     supabase
       .from('status_updates')
-      .select('id, message, created_at, users(id, username)')
+      .select('id, kind, message, created_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(3),

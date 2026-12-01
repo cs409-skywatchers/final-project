@@ -104,9 +104,9 @@ export function toReview(row, id) {
     darkness: row.rating_darkness,
     safety: row.rating_safety,
     text: row.body ?? '',
-    cameraSettings: null, // reviews have no camera settings column yet
+    cameraSettings: row.camera_settings ?? null,
     createdAt: row.created_at,
-    updatedAt: null, // reviews have no updated_at column yet (contract "Backend ask" 5)
+    updatedAt: row.updated_at ?? null,
   };
 }
 
@@ -115,7 +115,7 @@ export function toFieldUpdate(row, id) {
   return {
     id: row.id,
     spotId: id,
-    kind: 'other', // status_updates has no kind column yet (contract "Backend ask" 3)
+    kind: row.kind ?? 'other',
     text: row.message,
     author: author(row.users),
     createdAt: row.created_at,
