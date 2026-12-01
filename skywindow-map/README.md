@@ -16,7 +16,7 @@ From the repository root, run `python3 -m http.server 8000 --directory skywindow
 
 Locations come from [Campsite Atlas / Recreation.gov](https://github.com/kirkwood-justin/campsite-atlas-data), [NPS campgrounds and parking lots](https://www.nps.gov/subjects/developer/api-documentation.htm), and [Wikipedia contributors](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content). Bortle estimates use [David Lorenz’s VIIRS atlas](https://djlorenz.github.io/astronomy/lp/) and the [ClearDarkSky scale](https://server1.cleardarksky.com/lp/2FrkRvrILlp.html). [NASA Black Marble](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/VJ146A1) supplies daily night lights. City references use [GeoNames via Joelacus (CC BY 4.0)](https://github.com/joelacus/world-cities), and [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) handles city searches.
 
-After merging the workflow into the default branch, set the Actions secret `NPS_API_KEY` and run **Refresh SkyWindow US data**. It publishes daily at 19:37 UTC to `skywindow-data`. For a private repo, serve that branch’s `data/` through the backend and pass its URL to the map as `?data=/api/map-data/`.
+The daily workflow checks providers at 19:37 UTC. It prefers the repository Actions secret `NPS_API_KEY` and can use api.data.gov’s lower-quota public demo key. A failed provider download leaves the last published snapshot available. Pull requests that change the refresh workflow or data pipeline build a downloadable catalogue for review. Scheduled runs on the default branch publish it to `skywindow-data`.
 
 ## Frontend handoff
 
@@ -24,6 +24,6 @@ Embed `index.html` in a same-origin iframe. Selecting a pin sends `skywindow:spo
 
 ### Daily refresh and database sync
 
-Apply Supabase migration 005 and configure repository Actions secrets `NPS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY`. After the workflow reaches the default branch, run **Refresh SkyWindow US data** once. Check both the published `skywindow-data/data/manifest.json` and the final Supabase sync step. Each sync reads the exact validated snapshot and upserts the source rows in one transaction. Existing spot IDs and attached reviews/photos are preserved. Production Browse must use the live API to see database updates. Mock mode uses the catalogue packaged at client build time.
+To enable production database sync, apply migration 005 and configure repository Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The publish job reports a skipped sync until these are configured. It upserts the validated snapshot in one transaction, preserving existing spot IDs and attached reviews and photos. Production Browse reads these changes when configured for the live API. Mock mode uses the snapshot packaged at client build time.
 
 For a local check, run `node server/scripts/import-catalogue.js --dry-run`. Set `CATALOGUE_FILE` to use a different snapshot. Kemil Beach is the positive example for overnight observing access. Its permission is limited to active night-sky viewing. The cell-service switch requires a positive site report. The additional controls match FCC outdoor carrier predictions and nearby Ookla mobile tests independently.
