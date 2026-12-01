@@ -2,6 +2,8 @@
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
+import { requireAuth } from '../middleware/requireAuth.js';
+import { NEAREST_MAX_MI, fieldsFrom, newSpotSchema, pickNearest, toInsertRow } from '../spots/create.js';
 import { filterSpots, toDetail, toSummary } from '../spots/format.js';
 
 export const spotsRouter = Router();
@@ -92,4 +94,42 @@ spotsRouter.get('/:id', async (req, res) => {
   for (const result of [reviews, fieldUpdates, heroPhoto]) if (result.error) throw result.error;
 
   res.json(toDetail(row, { reviews: reviews.data, fieldUpdates: fieldUpdates.data, heroPhoto: heroPhoto.data }));
+});
+
+// POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a logged-in Member.
+// The form doesn't ask for state or Bortle, so both come from the nearest catalogue
+// spot, the same as the client's mock. Spots farther than NEAREST_MAX_MI from every
+// catalogue spot are refused: we'd have no estimate to give them.
+spotsRouter.post('/', requireAuth, async (req, res) => {
+  const parsed = newSpotSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
+  }
+  const body = parsed.data;
+
+  // Look close first; widen only when nothing is nearby (a small search returns a small list).
+  let nearest = null;
+  for (const radius of [25, NEAREST_MAX_MI]) {
+    const { data, error } = await supabase.rpc('list_spots', {
+      center_lat: body.lat,
+      center_lng: body.lng,
+      max_distance_mi: radius,
+    });
+    if (error) throw error;
+    nearest = pickNearest(data);
+    if (nearest) break;
+  }
+  if (!nearest) {
+    const message = `SkyWindow can only place Spots within ${NEAREST_MAX_MI} miles of a known Spot.`;
+    throw new ApiError(422, 'invalid_field', message, { lat: message, lng: message });
+  }
+
+  const { data: row, error } = await supabase
+    .from('spots')
+    .insert(toInsertRow(body, req.userId, nearest))
+    .select('id, source_id, name, state, kind, bortle, has_overnight_parking, has_cell_service, entrance_fee')
+    .single();
+  if (error) throw error;
+
+  res.status(201).json(toSummary({ ...row, lat: body.lat, lng: body.lng, distance_m: 0, review_count: 0 }));
 });
