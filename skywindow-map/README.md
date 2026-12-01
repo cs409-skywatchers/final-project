@@ -1,6 +1,6 @@
 # SkyWindow observing map
 
-Search 6,393 observing spots across all 50 states by city or GPS, darkness, parking, and cell service.
+Search 6,394 observing spots across all 50 states by city or GPS, darkness, parking, and cell service.
 
 ## Cell service
 

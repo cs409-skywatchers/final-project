@@ -4,7 +4,7 @@
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-11-15",
+    "sourcesChecked": "2026-12-01",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -32,12 +32,12 @@
         "etag": "f22f98824d61cd039c2cd57d3dea69b8"
       }
     ],
-    "modeledSpots": 3704,
+    "modeledSpots": 3705,
     "measuredSpots": 859,
-    "modeledOrMeasuredSpots": 3731,
-    "anyPositiveEvidenceSpots": 3737,
+    "modeledOrMeasuredSpots": 3732,
+    "anyPositiveEvidenceSpots": 3738,
     "spotsByCarrier": {
-      "AT&T": 3045,
+      "AT&T": 3046,
       "Apalachian Wireless": 16,
       "Arctic Slope Telephone Association Cooperative Inc": 1,
       "CSpire Wireless": 41,
@@ -66,34 +66,31 @@
       "Union Telephone Company": 79,
       "United Wireless Communications, Inc.": 1,
       "VTel Wireless Inc": 3,
-      "Verizon": 2868,
+      "Verizon": 2869,
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-11-15T18:19:09+00:00",
-  "campgroundSourceDate": "2026-11-14",
+  "builtAt": "2026-12-01T16:05:47+00:00",
+  "campgroundSourceDate": "2026-11-23",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-11-15",
+  "nasaProviderDefaultDate": "2026-12-01",
   "sources": {
-    "campgroundsRevision": "d7f2d6c33848bf9087c91d535d35825fc1be9374",
+    "campgroundsRevision": "47fb4e6e4a9a5e89a4c20265da1a52b227980dd5",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
-    "mode": "provider_snapshot",
-    "npsFetchedDate": "2026-11-15",
-    "nasaDefaultDate": "2026-11-15",
+    "mode": "live",
     "nasaDateStatus": "verified",
-    "wiki": "Five state-park categories queried via MediaWiki.",
-    "npsPublic": "Public NPS site pages supplemented by the keyed national endpoints.",
+    "npsFetchedDate": "2026-12-01",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
-    "npsParkingLotRecords": 607,
+    "npsParkingLotRecords": 608,
     "excludedOutsideReportedStateAfterJoin": 20
   },
   "publicNpsPages": {
     "pagesRead": 16,
     "unavailable": []
   },
-  "locationCount": 6393,
+  "locationCount": 6394,
   "stateCount": 50,
   "locationsByState": {
     "AK": 99,
@@ -127,7 +124,7 @@
     "NE": 17,
     "NH": 21,
     "NJ": 17,
-    "NM": 128,
+    "NM": 129,
     "NV": 55,
     "NY": 14,
     "OH": 26,
@@ -151,17 +148,17 @@
   "byType": {
     "campground": 5657,
     "state_park_reference": 172,
-    "parking_lot": 564
+    "parking_lot": 565
   },
   "cellByStatus": {
-    "unknown": 5887,
+    "unknown": 5888,
     "reported_limited": 60,
     "reported_yes": 103,
     "reported_conditional": 31,
     "reported_no": 312
   },
   "parkingByStatus": {
-    "unknown": 6334,
+    "unknown": 6335,
     "operator_restriction": 59
   },
   "observingParkingCount": 1,
@@ -169,8 +166,8 @@
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "17c07d1fa980997520bbb051f1e856f89f7095e81de8d02683c2c1a1dc73e6f4",
-    "spots.geojson": "089f20b1bc57e16261d6918859bd1b642856f02681825601e7fe4ba12931134c",
-    "spots.ndjson": "7dc08cb697dbec55513e812e6c12e7b059bc2c776c62bc84dbbb8140d652cb85"
+    "layers.json": "ce349865ba028843f85c32218ca5028e016569dfc6d6a9d83f8b70ad258132a3",
+    "spots.geojson": "98d1c6b16ecff66b9932341058bcef008b48504452180f9c1a99700709e0cdfd",
+    "spots.ndjson": "89729edc3f73c6d5f69d6bb7e9cf74e3cda2fb0e7c180e5b5f4d8be20ff999ab"
   }
 }
