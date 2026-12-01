@@ -8,7 +8,7 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
-    testTimeout: 15000, // CI build machines (Cloudflare) run several times slower than a laptop
+    testTimeout: 30000, // CI build machines (Cloudflare) run up to ~40x slower than a laptop
     env: { VITE_API_URL: 'http://localhost:3001/api', VITE_USE_MOCKS: 'true' },
   },
 })

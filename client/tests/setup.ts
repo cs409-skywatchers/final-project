@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
@@ -18,6 +18,10 @@ globalThis.FormData = class extends NodeFormData {
     if (form) for (const [k, v] of new JsdomFormData(form)) this.append(k, v)
   }
 }
+
+// findBy and waitFor give up after 1 s by default. Cloudflare's build machines ran the suite about 40x slower
+// than a laptop, and the waits after logging in timed out there, so allow the same headroom as testTimeout.
+configure({ asyncUtilTimeout: 10000 })
 
 // Leaflet cannot draw in jsdom: tests swap the map for buttons, one per pin (see tests/mapStub.tsx).
 vi.mock('../src/components/SpotMap', async () => await import('./mapStub'))
