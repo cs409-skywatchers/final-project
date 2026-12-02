@@ -35,9 +35,12 @@ spotsRouter.get('/', async (req, res) => {
   const maxDistanceMi = numberParam(req.query, 'maxDistanceMi', { min: 0 });
   const maxBortle = numberParam(req.query, 'maxBortle', { min: 1, max: 9 });
 
+  let savedIds = null;
   if (req.query.saved === 'true') {
-    // Needs auth and a saved-spots table (contract "Backend ask" 2); neither exists yet.
-    throw new ApiError(501, 'not_implemented', 'Saved spots are not available yet.');
+    await new Promise((resolve) => requireAuth(req, res, resolve));
+    const saved = await supabase.from('saved_spots').select('spot_id').eq('user_id', req.userId);
+    if (saved.error) throw saved.error;
+    savedIds = new Set(saved.data.map((row) => row.spot_id));
   }
 
   const { data, error } = await supabase.rpc('list_spots', {
@@ -49,10 +52,10 @@ spotsRouter.get('/', async (req, res) => {
   if (error) throw error;
 
   res.json(
-    filterSpots(data.map(toSummary), {
-      overnightParking: req.query.overnightParking === 'yes',
-      cellService: req.query.cellService === 'yes',
-    })
+      filterSpots((savedIds ? data.filter((row) => savedIds.has(row.id)) : data).map(toSummary), {
+        overnightParking: req.query.overnightParking === 'yes',
+        cellService: req.query.cellService === 'yes',
+      })
   );
 });
 
