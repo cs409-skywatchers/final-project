@@ -6,6 +6,9 @@ import { ApiError, errorHandler } from './errors.js';
 import { spotsRouter } from './routes/spots.js';
 import { authRouter, meRouter } from './routes/auth.js';
 import {photosRouter} from './routes/photos.js';
+import {reviewsRouter} from './routes/reviews.js';
+import {savedRouter} from './routes/saved.js';
+import {fieldUpdatesRouter} from './routes/fieldUpdates.js';
 
 const app = express();
 
@@ -23,8 +26,11 @@ app.get('/api/health', async (_req, res) => {
 
 app.use('/api/spots', spotsRouter);
 app.use('/api/spots', photosRouter);
+app.use('/api/spots',reviewsRouter);
+app.use('/api/spots', fieldUpdatesRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/me', meRouter);
+app.use('/api/me/saved', savedRouter);
 
 // Unknown routes and every thrown error answer in the contract's error shape.
 app.use('/api', () => {

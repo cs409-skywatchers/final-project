@@ -22,6 +22,12 @@ describe('Starting point', () => {
     expect(await screen.findByRole('heading', { name: 'Darkest first · distances from Peoria, Illinois' })).toBeVisible()
   })
 
+  it('honors a requested state even when another match is closer', async () => {
+    const { user } = renderApp('/')
+    await user.type(searchBox(), 'Peoria, AZ{Enter}')
+    expect(await screen.findByRole('heading', { name: 'Darkest first · distances from Peoria, Arizona' })).toBeVisible()
+  })
+
   it('recentres the map on the new start after coordinates, a search or my location', async () => {
     const getCurrentPosition = vi.fn((ok) => ok({ coords: { latitude: 39.8, longitude: -89.6 } }))
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })

@@ -4,16 +4,18 @@ import bisect
 import csv
 import gzip
 import io
+import json
 import math
 import re
 from collections import defaultdict
+from pathlib import Path
 
 import numpy as np
 
 from sources import ATLAS, get
 
-BREAKS = (0.01, 0.11, 0.33, 1.0, 3.0, 9.0, 15.59, 27.0, 46.77)
-BANDS = (1, 2, 3, 4, 4.5, 5, 6, 7, 8, 9)
+_scale = json.loads(Path(__file__).with_name("bortle-scale.json").read_text())
+BREAKS, BANDS = _scale["breaks"], _scale["bands"]
 
 
 def atlas_year(html):

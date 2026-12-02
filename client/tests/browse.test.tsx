@@ -12,7 +12,7 @@ describe('Browse', () => {
     expect(names[0]).toContain('Wilborn Creek (Group Camp)') // Bortle 4, the darkest
     expect(names[1]).toContain('Forrest W. Bo Wood') // Bortle 4.5, then the nearest of them
     expect(names[10]).toContain('Visitor Center Parking Lot') // Bortle 8, the last
-    expect(names[1]).toMatch(/Estimated Bortle 4\.5.*Overnight parking yes.*Cell service yes/)
+    expect(names[1]).toMatch(/Estimated Bortle 4\.5.*Overnight parking unknown.*Cell service unknown/)
     expect(names[1]).toMatch(/44 mi away/)
     expect(screen.getAllByRole('button', { name: /^Pin / })).toHaveLength(11)
   })
@@ -44,12 +44,22 @@ describe('Browse', () => {
     await screen.findByText('11 dark-sky spots')
     await openFilters(user)
     await user.click(screen.getByRole('button', { name: 'Overnight parking' }))
-    expect(await screen.findByText('5 dark-sky spots')).toBeVisible()
-    expect(screen.getByText(/4 more with unknown Overnight parking/)).toBeVisible()
+    expect(await screen.findByText('0 dark-sky spots')).toBeVisible()
+    expect(screen.getByText(/11 more with unknown Overnight parking/)).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Overnight parking' }))
     await user.click(screen.getByRole('button', { name: 'Cell service' }))
-    expect(await screen.findByText('4 dark-sky spots')).toBeVisible()
-    expect(screen.getByText(/4 more with unknown Cell service/)).toBeVisible()
+    expect(await screen.findByText('0 dark-sky spots')).toBeVisible()
+    expect(screen.getByText(/11 more with unknown Cell service/)).toBeVisible()
+  })
+
+  it('shows a modeled carrier on sites with unknown on-site reception', async () => {
+    const { user } = renderApp('/')
+    await screen.findByText('11 dark-sky spots')
+    await openFilters(user)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Predicted outdoor coverage' }), 'Verizon')
+    expect(await screen.findByRole('button', { name: 'Pin Forrest W. Bo Wood' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Cell service' }))
+    expect(await screen.findByRole('heading', { name: 'No exact matches' })).toBeVisible()
   })
 
   it('on a phone is map-first with the list in a sheet, Filters in a bottom sheet, and the selected pin in a bottom card', async () => {

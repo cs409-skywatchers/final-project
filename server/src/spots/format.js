@@ -36,7 +36,8 @@ export function toSummary(row) {
     lat: row.lat,
     lng: row.lng,
     state: row.state,
-    kind: row.kind,
+    kind: row.kind ?? 'member_spot',
+    ...(row.source_id == null && !row.bortle_at_pin && { bortleBasis: 'nearby_catalogue' }),
     estimatedBortle: row.bortle == null ? null : Number(row.bortle),
     overnightParking: toAnswer(row.has_overnight_parking),
     cellService: toAnswer(row.has_cell_service),
@@ -102,9 +103,9 @@ export function toReview(row, id) {
     darkness: row.rating_darkness,
     safety: row.rating_safety,
     text: row.body ?? '',
-    cameraSettings: null, // reviews have no camera settings column yet
+    cameraSettings: row.camera_settings ?? null,
     createdAt: row.created_at,
-    updatedAt: null, // reviews have no updated_at column yet (contract "Backend ask" 5)
+    updatedAt: row.updated_at ?? null,
   };
 }
 
@@ -113,7 +114,7 @@ export function toFieldUpdate(row, id) {
   return {
     id: row.id,
     spotId: id,
-    kind: 'other', // status_updates has no kind column yet (contract "Backend ask" 3)
+    kind: row.kind ?? 'other',
     text: row.message,
     author: author(row.users),
     createdAt: row.created_at,
@@ -129,8 +130,8 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
     terrain: row.terrain ?? null,
     horizon: row.horizon_notes ?? null,
     parkingNote: row.parking_notes ?? row.catalogue_evidence?.parkingScope ?? null,
-    hazards: null, // free text today; structured lists are contract "Backend ask" 4
-    viewingDirections: null,
+    hazards: row.hazards ?? null,
+    viewingDirections: row.viewing_directions ?? null,
     rating: toRating(row, { categories: true }),
     photoCount: row.photo_count ?? 0,
     heroCameraSettings: cameraSettings(heroPhoto),

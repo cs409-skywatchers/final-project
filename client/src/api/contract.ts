@@ -32,7 +32,7 @@
 /** Yes, no or unknown. Used for Overnight parking and Cell service. */
 export type Answer = 'yes' | 'no' | 'unknown'
 
-export type SpotKind = 'campground' | 'parking_lot' | 'state_park_reference'
+export type SpotKind = 'campground' | 'parking_lot' | 'state_park_reference' | 'member_spot'
 
 export type FieldUpdateKind = 'road_access' | 'new_lighting' | 'gate_closure' | 'weather_ground' | 'other'
 
@@ -65,6 +65,8 @@ export interface CatalogueEvidence {
 
 export interface SpotSummary {
   evidence?: CatalogueEvidence
+  /** Present when a member pin inherits a nearby site's estimate. */
+  bortleBasis?: 'nearby_catalogue'
   id: string
   name: string
   lat: number

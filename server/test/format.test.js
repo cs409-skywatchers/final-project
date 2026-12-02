@@ -100,4 +100,27 @@ test('toDetail fills the SpotDetail fields', () => {
   assert.deepEqual(d.reviews[0].author, { id: 'u1', username: 'nate' });
   assert.equal(d.fieldUpdates[0].author.username, 'Former member');
   assert.equal(d.fieldUpdates[0].kind, 'other');
+  assert.equal(d.hazards, null); // unknown when get_spot doesn't say
+  assert.equal(d.viewingDirections, null);
+});
+
+test('toDetail passes hazards and viewing directions through, keeping [] as "none reported"', () => {
+  const d = toDetail(
+    { ...row, hazards: ['wildlife', 'unlit_trail'], viewing_directions: [] },
+    { reviews: [], fieldUpdates: [], heroPhoto: null }
+  );
+  assert.deepEqual(d.hazards, ['wildlife', 'unlit_trail']);
+  assert.deepEqual(d.viewingDirections, []);
+});
+
+test('spot details preserve catalogue evidence alongside member hazards and directions', () => {
+  const evidence = { parkingScope: 'While observing only', carriers: ['Verizon'] };
+  const spot = { ...row, catalogue_evidence: evidence, hazards: ['unlit_trail'], viewing_directions: [] };
+  const detail = toDetail(spot, { reviews: [], fieldUpdates: [], heroPhoto: null });
+  assert.equal(detail.parkingNote, evidence.parkingScope);
+  assert.deepEqual(detail.hazards, ['unlit_trail']);
+  assert.deepEqual(detail.viewingDirections, []);
+  assert.deepEqual(detail.evidence, evidence);
+  assert.equal(toDetail({ ...spot, parking_notes: 'Use the east lot' },
+    { reviews: [], fieldUpdates: [], heroPhoto: null }).parkingNote, 'Use the east lot');
 });

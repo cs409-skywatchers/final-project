@@ -1,6 +1,9 @@
 -- Daily source records keep their UUIDs and links to reviews, photos and field updates.
 alter table public.spots add column if not exists catalogue_evidence jsonb;
 
+-- Older member spots used the nearest catalogue spot for their Bortle estimate.
+alter table public.spots add column if not exists bortle_at_pin boolean not null default false;
+
 create or replace function public.sync_catalogue(records jsonb)
 returns integer language plpgsql set search_path = public, extensions as $$
 declare
@@ -63,6 +66,7 @@ as $$
     'lat',                   st_y(s.location::geometry),
     'lng',                   st_x(s.location::geometry),
     'bortle',                s.bortle,
+    'bortle_at_pin',         s.bortle_at_pin,
     'has_overnight_parking', s.has_overnight_parking,
     'has_cell_service',      s.has_cell_service,
     'entrance_fee',          s.entrance_fee,
@@ -105,6 +109,7 @@ as $$
     'lat',                   st_y(s.location::geometry),
     'lng',                   st_x(s.location::geometry),
     'bortle',                s.bortle,
+    'bortle_at_pin',         s.bortle_at_pin,
     'has_overnight_parking', s.has_overnight_parking,
     'has_cell_service',      s.has_cell_service,
     'entrance_fee',          s.entrance_fee,
@@ -113,6 +118,8 @@ as $$
     'terrain',               s.terrain,
     'horizon_notes',         s.horizon_notes,
     'parking_notes',         s.parking_notes,
+    'hazards',               s.hazards,
+    'viewing_directions',    s.viewing_directions,
     'review_count',          r.review_count,
     'avg_access',            r.avg_access,
     'avg_darkness',          r.avg_darkness,

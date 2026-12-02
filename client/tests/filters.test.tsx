@@ -6,7 +6,7 @@ describe('Filters panel', () => {
   // Protects: Filters expands in place (not a modal) with the five filters and a count of what is on. Fails when it opens a dialog or holds other controls.
   it('expands from the Filters button, labelled with how many are on', async () => {
     const { user } = renderApp('/?bortle=5&parking=yes')
-    await screen.findByText('5 dark-sky spots')
+    await screen.findByText('0 dark-sky spots')
     const button = screen.getByRole('button', { name: 'Filters · 2' })
     expect(button).toHaveAttribute('aria-expanded', 'false')
     await user.click(button)

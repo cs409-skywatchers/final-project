@@ -13,7 +13,7 @@ import { useSession } from '../state/session'
 interface Opt { value: string; title: string; sub?: string; answer?: Answer }
 const PARKING: Opt[] = [
   { value: 'open', title: 'Open 24-hour lot', sub: 'Paved or gravel lot that stays open overnight', answer: 'yes' },
-  { value: 'roadside', title: 'Roadside pullout', sub: 'Legal shoulder or pullout parking', answer: 'yes' },
+  { value: 'roadside', title: 'Roadside pullout', sub: 'Overnight parking is permitted at this pullout', answer: 'yes' },
   { value: 'closes', title: 'Closes at a set time', sub: 'Gate or lot closes, such as at 10 pm', answer: 'no' },
   { value: 'none', title: 'No overnight parking', sub: 'Drop-off or day use only', answer: 'no' },
 ]
@@ -144,6 +144,7 @@ function AddFlow({ again }: { again: () => void }) {
               <b>{spot.name}</b>
               <span>{fmtCoords([spot.lat, spot.lng])}</span>
               <span>Estimated Bortle {spot.estimatedBortle}</span>
+              {spot.bortleBasis === 'nearby_catalogue' && <small>From the nearest catalogue spot</small>}
               <span>{published.photos} daytime {published.photos === 1 ? 'photo' : 'photos'}</span>
             </span>
           </div>

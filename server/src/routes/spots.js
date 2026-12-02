@@ -1,7 +1,10 @@
 // GET /api/spots and GET /api/spots/:id, as described in client/src/api/contract.ts.
+import { sampleAtlas } from '../../../skywindow-map/skywindow_data/sample-atlas.mjs';
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
+import { requireAuth } from '../middleware/requireAuth.js';
+import { NEAREST_MAX_MI, fieldsFrom, newSpotSchema, pickNearest, toInsertRow } from '../spots/create.js';
 import { filterSpots, toDetail, toSummary } from '../spots/format.js';
 
 export const spotsRouter = Router();
@@ -33,9 +36,12 @@ spotsRouter.get('/', async (req, res) => {
   const maxDistanceMi = numberParam(req.query, 'maxDistanceMi', { min: 0 });
   const maxBortle = numberParam(req.query, 'maxBortle', { min: 1, max: 9 });
 
+  let savedIds = null;
   if (req.query.saved === 'true') {
-    // Needs auth and a saved-spots table (contract "Backend ask" 2); neither exists yet.
-    throw new ApiError(501, 'not_implemented', 'Saved spots are not available yet.');
+    await new Promise((resolve) => requireAuth(req, res, resolve));
+    const saved = await supabase.from('saved_spots').select('spot_id').eq('user_id', req.userId);
+    if (saved.error) throw saved.error;
+    savedIds = new Set(saved.data.map((row) => row.spot_id));
   }
 
   const { data, error } = await supabase.rpc('list_spots', {
@@ -47,10 +53,10 @@ spotsRouter.get('/', async (req, res) => {
   if (error) throw error;
 
   res.json(
-    filterSpots(data.map(toSummary), {
-      overnightParking: req.query.overnightParking === 'yes',
-      cellService: req.query.cellService === 'yes',
-    })
+      filterSpots((savedIds ? data.filter((row) => savedIds.has(row.id)) : data).map(toSummary), {
+        overnightParking: req.query.overnightParking === 'yes',
+        cellService: req.query.cellService === 'yes',
+      })
   );
 });
 
@@ -70,13 +76,13 @@ spotsRouter.get('/:id', async (req, res) => {
   const [reviews, fieldUpdates, heroPhoto] = await Promise.all([
     supabase
       .from('reviews')
-      .select('id, rating_access, rating_darkness, rating_safety, body, created_at, users(id, username)')
+      .select('id, rating_access, rating_darkness, rating_safety, body, camera_settings, created_at, updated_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(4),
     supabase
       .from('status_updates')
-      .select('id, message, created_at, users(id, username)')
+      .select('id, kind, message, created_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(3),
@@ -92,4 +98,42 @@ spotsRouter.get('/:id', async (req, res) => {
   for (const result of [reviews, fieldUpdates, heroPhoto]) if (result.error) throw result.error;
 
   res.json(toDetail(row, { reviews: reviews.data, fieldUpdates: fieldUpdates.data, heroPhoto: heroPhoto.data }));
+});
+
+// POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a logged-in Member.
+// Sample sky brightness at the pin. A nearby catalogue site supplies the state and
+// the fallback estimate when the atlas is unavailable.
+spotsRouter.post('/', requireAuth, async (req, res) => {
+  const parsed = newSpotSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
+  }
+  const body = parsed.data;
+
+  // Look close first; widen only when nothing is nearby (a small search returns a small list).
+  let nearest = null;
+  for (const radius of [25, NEAREST_MAX_MI]) {
+    const { data, error } = await supabase.rpc('list_spots', {
+      center_lat: body.lat,
+      center_lng: body.lng,
+      max_distance_mi: radius,
+    });
+    if (error) throw error;
+    nearest = pickNearest(data);
+    if (nearest) break;
+  }
+  if (!nearest) {
+    const message = `SkyWindow can only place Spots within ${NEAREST_MAX_MI} miles of a known Spot.`;
+    throw new ApiError(422, 'invalid_field', message, { lat: message, lng: message });
+  }
+
+  const pinBortle = await sampleAtlas(body.lat, body.lng);
+  const { data: row, error } = await supabase
+    .from('spots')
+    .insert(toInsertRow(body, req.userId, nearest, pinBortle))
+    .select('id, source_id, name, state, kind, bortle, bortle_at_pin, has_overnight_parking, has_cell_service, entrance_fee')
+    .single();
+  if (error) throw error;
+
+  res.status(201).json(toSummary({ ...row, lat: body.lat, lng: body.lng, distance_m: 0, review_count: 0 }));
 });

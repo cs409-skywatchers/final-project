@@ -70,7 +70,7 @@ export default function Spot() {
     : v === 'no' ? { mark: '×', cls: 'hl-no', title: `No ${label.toLowerCase()}` }
     : { mark: '?', cls: 'hl-no', title: <>{label}: {unknown}</> }
   const highlights = [
-    { mark: '★', cls: spot.estimatedBortle <= 4 ? 'hl-star' : 'hl-no', title: `Estimated Bortle ${spot.estimatedBortle}`, sub: spot.estimatedBortle <= 4 ? 'Dark enough for the Milky Way core.' : 'Some skyglow near the horizon.' },
+    { mark: '★', cls: spot.estimatedBortle <= 4 ? 'hl-star' : 'hl-no', title: `Estimated Bortle ${spot.estimatedBortle}`, sub: spot.bortleBasis === 'nearby_catalogue' ? 'Estimated from the nearest catalogue spot.' : spot.estimatedBortle <= 4 ? 'Dark enough for the Milky Way core.' : 'Some skyglow near the horizon.' },
     { ...answer(spot.overnightParking, 'Overnight parking'), sub: spot.evidence?.parkingScope },
     { ...answer(spot.cellService, 'Cell service'), sub: spot.evidence && [
       spot.evidence.report === 'reported_limited' && 'Park reports limited signal.',

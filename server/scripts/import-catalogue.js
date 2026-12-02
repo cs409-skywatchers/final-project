@@ -6,7 +6,7 @@
 // Each row is matched by source_id (the catalogue "_id"), so running it again
 // updates the existing rows instead of creating duplicates. Rows keep the same
 // uuid, so reviews/photos already attached to them are untouched.
-// Requires migrations through 005_catalogue_evidence.sql.
+// Requires migrations through 006_catalogue_evidence.sql.
 import { readFileSync } from 'node:fs';
 
 import { catalogueAccess } from '../../shared/catalogue.mjs';
