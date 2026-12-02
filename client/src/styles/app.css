@@ -228,7 +228,7 @@ input { caret-color: var(--accent); }
   .bottom-card { display: block; position: absolute; z-index: 600; left: 12px; right: 12px; bottom: 104px; border-radius: 16px /* clears the 92px peek sheet */; background: var(--surface); box-shadow: var(--shadow); overflow: hidden; }
   .bottom-card .peek-link { display: grid; grid-template-columns: 110px 1fr; }
   .bottom-card .peek-img { height: 100%; min-height: 96px; }
-  .legend { display: none; }
+  .legend { top: 64px; bottom: auto; left: 8px; width: 177px; padding: 5px 8px; }
   .app.is-spot .tabbar { display: none; }
   .spot-inner { padding: 0 0 104px; }
   .m-hero { position: relative; height: 300px; }
@@ -496,3 +496,9 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
   .photos, .review-page form { padding-top: 72px; }
   .step-of { padding: 28px 0 0 68px; text-align: left; } /* clear of the account pill */
 }
+
+.legend select { width: 100%; color: inherit; background: var(--surface); font: inherit; }
+.bortle-scale { display: flex; margin-top: 4px; }
+.bortle-scale b { flex: 1; text-align: center; border-top: 7px solid; font-size: 10px; }
+.peek-img.with-photos { display: flex; overflow: hidden; }
+.peek-img.with-photos img { object-fit: cover; flex: 1; min-width: 0; width: 100%; height: 100%; }

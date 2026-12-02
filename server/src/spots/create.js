@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const HAZARDS = ['steep_drop_offs', 'uneven_footing', 'wildlife', 'flooding', 'hunting_season', 'unlit_trail'];
 export const DIRECTIONS = ['north', 'east', 'south', 'west'];
 
-/** A new spot takes its Estimated Bortle and state from the nearest catalogue spot within this distance. */
+/** A new spot uses the nearest catalogue spot within this distance for its state and fallback Bortle. */
 export const NEAREST_MAX_MI = 250;
 
 const answer = z.enum(['yes', 'no', 'unknown'], { error: 'Choose yes, no or unknown.' });
@@ -68,14 +68,15 @@ export function pickNearest(rows) {
 }
 
 /** A checked request + the member + the nearest catalogue spot -> a row for the spots table. */
-export function toInsertRow(body, userId, nearest) {
+export function toInsertRow(body, userId, nearest, pinBortle = null) {
   return {
     created_by: userId,
     name: body.name,
     location: `SRID=4326;POINT(${body.lng} ${body.lat})`, // longitude first
     state: nearest.state,
-    kind: null, // the contract has no kind for member spots; toSummary reports 'parking_lot'
-    bortle: nearest.bortle,
+    kind: null, // no operator-supplied facility type
+    bortle: pinBortle ?? nearest.bortle,
+    bortle_at_pin: pinBortle != null,
     has_overnight_parking: fromAnswer(body.overnightParking),
     has_cell_service: fromAnswer(body.cellService),
     terrain: body.terrain,

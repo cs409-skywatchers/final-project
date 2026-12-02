@@ -8,6 +8,8 @@ export const apiError = (status: number, code: string, message: string, fields?:
 
 export interface RawSpot {
   id: string; name: string; lat: number; lng: number; state: string; kind: SpotSummary['kind']
+  evidence?: SpotSummary['evidence']
+  bortleBasis?: SpotSummary['bortleBasis']
   bortle: number; parking: Answer; cell: Answer; free?: true
 }
 
@@ -15,13 +17,18 @@ let spots: Promise<RawSpot[]> | undefined
 /** The trimmed Spot data loads on first use, so a build without mocks never ships it. Spots Members added come after it. */
 export const loadSpots = async () => [
   ...(await (spots ??= import('./data/spots.json').then((m) => m.default as RawSpot[]))),
-  ...db.added.all(),
+  ...db.added.all().map(s => ({
+    ...s,
+    // Older demo pins used parking_lot and always borrowed the nearest Bortle.
+    bortleBasis: s.kind === 'member_spot' ? s.bortleBasis : 'nearby_catalogue' as const,
+    kind: 'member_spot' as const,
+  })),
 ]
 
 export function miles(lat1: number, lng1: number, lat2: number, lng2: number) {
   const rad = (d: number) => (d * Math.PI) / 180
   const h = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lng2 - lng1) / 2) ** 2
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h))
+  return 3958.8 * 2 * Math.asin(Math.sqrt(Math.min(1, h)))
 }
 
 const avg = (n: number) => Math.round(n * 10) / 10
@@ -39,13 +46,13 @@ function ratingsFor(id: string): { stars: [number, number, number]; count: numbe
 }
 
 export function summarize(s: RawSpot, origin: { lat: number; lng: number }): SpotSummary {
-  const c = COMMUNITY[s.id]
   const { stars: [acc, dark, safe], count } = ratingsFor(s.id)
   return {
     id: s.id, name: s.name, lat: s.lat, lng: s.lng, state: s.state, kind: s.kind,
-    estimatedBortle: s.bortle,
-    overnightParking: c?.overnightParking ?? s.parking,
-    cellService: c?.cellService ?? s.cell,
+    evidence: s.evidence,
+    estimatedBortle: s.bortle, bortleBasis: s.bortleBasis,
+    overnightParking: s.parking,
+    cellService: s.cell,
     free: s.free ? true : null,
     distanceMi: Math.round(miles(origin.lat, origin.lng, s.lat, s.lng)),
     rating: count ? { average: avg((acc + dark + safe) / 3), count } : null,
@@ -61,7 +68,7 @@ export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Om
     gettingThere: c?.gettingThere ?? mine?.gettingThere ?? null,
     terrain: c?.terrain ?? mine?.terrain ?? null,
     horizon: c?.horizon ?? mine?.horizon ?? null,
-    parkingNote: c?.parkingNote ?? mine?.parkingNote ?? null,
+    parkingNote: mine?.parkingNote ?? s.evidence?.parkingScope ?? null,
     hazards: c?.hazards ?? mine?.hazards ?? null,
     viewingDirections: c?.viewingDirections ?? mine?.viewingDirections ?? null,
     rating: summary.rating ? { ...summary.rating, accessibility: avg(ratingsFor(s.id).stars[0]), darkness: avg(ratingsFor(s.id).stars[1]), safety: avg(ratingsFor(s.id).stars[2]) } : null,

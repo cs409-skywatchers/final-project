@@ -1,4 +1,5 @@
 """Check the delivered file set with only Python's standard library."""
+import datetime as dt
 import hashlib
 import json
 import re
@@ -37,6 +38,12 @@ def check_mobile(rows, geo, summary):
 
 def check(path):
     manifest = json.loads((path/"manifest.json").read_text())
+    if manifest.get("npsApi") == "cached_api":
+        sources = manifest["sources"]
+        fetched = dt.date.fromisoformat(sources["npsFetchedDate"])
+        built = dt.datetime.fromisoformat(manifest["builtAt"]).date()
+        if fetched > built or not sources.get("npsFallbackReason"):
+            raise ValueError("Invalid cached NPS provenance")
     layers = json.loads((path/"layers.json").read_text())
     expected = {"spots.ndjson", "spots.geojson", "layers.json"} | {i["file"] for i in layers["estimatedBortle"]["images"]}
     if set(manifest["sha256"]) != expected:

@@ -30,15 +30,14 @@ export function toRating(row, { categories = false } = {}) {
 /** A list_spots / get_spot row -> SpotSummary. */
 export function toSummary(row) {
   return {
+    ...(row.catalogue_evidence && { evidence: row.catalogue_evidence }),
     id: spotId(row),
     name: row.name,
     lat: row.lat,
     lng: row.lng,
     state: row.state,
-    // Member spots have no kind (null in the database), but the contract's SpotKind has no
-    // value for them and the client labels every card by kind. 'parking_lot' matches the
-    // client's mock until the contract gets a kind for member spots.
-    kind: row.kind ?? 'parking_lot',
+    kind: row.kind ?? 'member_spot',
+    ...(row.source_id == null && !row.bortle_at_pin && { bortleBasis: 'nearby_catalogue' }),
     estimatedBortle: row.bortle == null ? null : Number(row.bortle),
     overnightParking: toAnswer(row.has_overnight_parking),
     cellService: toAnswer(row.has_cell_service),
@@ -130,8 +129,7 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
     gettingThere: row.access_tips ?? null,
     terrain: row.terrain ?? null,
     horizon: row.horizon_notes ?? null,
-    parkingNote: row.parking_notes ?? null,
-    // null = unknown, [] = none reported (migration 005)
+    parkingNote: row.parking_notes ?? row.catalogue_evidence?.parkingScope ?? null,
     hazards: row.hazards ?? null,
     viewingDirections: row.viewing_directions ?? null,
     rating: toRating(row, { categories: true }),

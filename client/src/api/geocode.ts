@@ -1,18 +1,21 @@
+import { searchUSCities } from '../../../skywindow-map/skywindow_data/spot-search.mjs'
+
 export interface Place { label: string; lat: number; lng: number }
 
-interface GeocodeResult { name: string; admin1?: string; latitude: number; longitude: number }
-
-/** Open-Meteo geocoding, called straight from the browser (no SkyWindow route involved). */
+/** Accepts a city or city and state. Among valid candidates, prefer the nearest. */
 export async function geocode(name: string, near: Place, signal?: AbortSignal): Promise<Place | null> {
-  const url = new URL('https://geocoding-api.open-meteo.com/v1/search')
-  url.search = new URLSearchParams({ name, count: '10', language: 'en', format: 'json', countryCode: 'US' }).toString()
-  const res = await fetch(url, { signal })
-  if (!res.ok) throw new Error('Place search failed')
-  const { results } = (await res.json()) as { results?: GeocodeResult[] }
-  // Several towns share a name; the one nearest the current start is the one meant.
-  const dist = (r: GeocodeResult) => Math.hypot(r.latitude - near.lat, (r.longitude - near.lng) * Math.cos((near.lat * Math.PI) / 180))
-  const r = results?.reduce((best, c) => (dist(c) < dist(best) ? c : best))
-  return r ? { label: r.admin1 ? `${r.name}, ${r.admin1}` : r.name, lat: r.latitude, lng: r.longitude } : null
+  const results = await searchUSCities(name, { signal })
+  const angularDistance = ({ coordinates: [lng, lat] }: typeof results[number]) => {
+    const rad = Math.PI / 180
+    return Math.sin((lat - near.lat) * rad / 2) ** 2
+      + Math.cos(lat * rad) * Math.cos(near.lat * rad) * Math.sin((lng - near.lng) * rad / 2) ** 2
+  }
+  const nearest = results.reduce<typeof results[number] | null>((best, place) =>
+    !best || angularDistance(place) < angularDistance(best) ? place : best, null)
+  return nearest ? {
+    label: [nearest.name, nearest.state].filter(Boolean).join(', '),
+    lat: nearest.coordinates[1], lng: nearest.coordinates[0],
+  } : null
 }
 
 /** "40.1, -88.2" (or "40.1 -88.2") -> a Place, or null if the text is not a latitude and longitude. */

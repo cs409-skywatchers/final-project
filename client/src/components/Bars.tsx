@@ -83,27 +83,37 @@ export function SearchBar({ children }: { children?: ReactNode }) {
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
 
+  const pending = useRef<AbortController | null>(null)
+  useEffect(() => () => pending.current?.abort(), [])
+  const startLookup = () => {
+    pending.current?.abort()
+    pending.current = new AbortController()
+    setMessage(null)
+    return pending.current.signal
+  }
+
   const search = async (e: FormEvent) => {
     e.preventDefault()
     const text = query.trim()
     if (!text) return
-    setMessage(null)
+    const signal = startLookup()
     const coords = parseCoordinates(text)
     if (coords) return setOrigin(coords)
     try {
-      const place = await geocode(text, origin)
+      const place = await geocode(text, origin, signal)
+      if (signal.aborted) return
       if (place) setOrigin(place)
       else setMessage(`We couldn't find "${text}". Try a nearby town or coordinates like 40.1, -88.2.`)
     } catch {
-      setMessage('Place search is unavailable right now. Try coordinates like 40.1, -88.2.')
+      if (!signal.aborted) setMessage('Place search is unavailable right now. Try coordinates like 40.1, -88.2.')
     }
   }
   const locate = () => {
-    setMessage(null)
+    const signal = startLookup()
     if (!navigator.geolocation) return setMessage('This browser cannot share your location. Search a town or enter coordinates instead.')
     navigator.geolocation.getCurrentPosition(
-      (p) => setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude }),
-      () => setMessage('Location is blocked, so distances stay where they were. Search a town or enter coordinates instead.'),
+      (p) => !signal.aborted && setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => !signal.aborted && setMessage('Location is blocked, so distances stay where they were. Search a town or enter coordinates instead.'),
     )
   }
 

@@ -1,11 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { ImageOverlay, MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
-import SpotPeek from './SpotPeek'
 import { Expand, Layers, List } from './Icons'
+import SpotPeek from './SpotPeek'
+import layers from '../../../skywindow-map/data/layers.json'
+
+const rasterUrls = import.meta.glob<string>('../../../skywindow-map/data/bortle-*.png', { eager: true, query: '?url', import: 'default' })
+const { estimatedBortle, modeledZenithSkyglow } = layers
+
+// Leaflet tiles repeat horizontally. Put markers and the regional images in the visible world copy.
+const nearestLongitude = (lng: number, center: number) => lng + 360 * Math.round((center - lng) / 360)
+
+function TrackLongitude({ onChange }: { onChange: (lng: number) => void }) {
+  useMapEvents({ moveend: e => onChange(e.target.getCenter().lng) })
+  return null
+}
+
 
 /** What the map shows, in degrees. */
 export interface Bounds { south: number; west: number; north: number; east: number }
@@ -35,7 +48,7 @@ export interface SpotMapProps {
 }
 
 // Lorenz 2025 atlas tiles, settings from skywindow-map/data/layers.json (modeledZenithSkyglow).
-const SKYGLOW = 'https://djlorenz.github.io/astronomy/image_tiles/tiles2025/tile_{z}_{x}_{y}.png'
+const SKYGLOW = modeledZenithSkyglow.tiles
 const CARTO_KEY = import.meta.env.VITE_CARTO_API_KEY as string | undefined
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas'
 // CARTO's Positron and Dark Matter need an API key; without one, Esri's gray canvases work out of the box.
@@ -90,7 +103,7 @@ function Recenter({ center, zoom, onMove }: { center: [number, number]; zoom: nu
 }
 
 function ClickToPick({ onMapClick }: { onMapClick: (lat: number, lng: number) => void }) {
-  useMapEvents({ click: (e) => onMapClick(e.latlng.lat, e.latlng.lng) })
+  useMapEvents({ click: (e) => onMapClick(e.latlng.lat, e.latlng.wrap().lng) })
   return null
 }
 
@@ -120,41 +133,49 @@ function Remeasure({ visible, expanded }: { visible: boolean; expanded?: boolean
 
 export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin, onMove, highlightId, expanded, onToggleExpand }: SpotMapProps) {
   const { theme } = useTheme()
+  const [longitude, setLongitude] = useState(center[1])
+  const [layer, setLayer] = useState<'skyglow' | 'bortle'>('skyglow')
   const [skyglow, setSkyglow] = useState(true)
   const [map, setMap] = useState<L.Map | null>(null)
   return (
     <div className="map">
       <MapContainer ref={setMap} center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls || !!onMapClick}>
+        <TrackLongitude onChange={setLongitude} />
         <Recenter center={center} zoom={zoom} onMove={onMove} />
         <Remeasure visible={visible} expanded={expanded} />
         <ClearOnMapClick onSelect={onSelect} />
         {onMapClick && <ZoomControl position="topright" />}
         {onMapClick && <ClickToPick onMapClick={onMapClick} />}
-        {pin && <Marker position={pin} icon={dropIcon} interactive={false} />}
+        {pin && <Marker position={[pin[0], nearestLongitude(pin[1], longitude)]} icon={dropIcon} interactive={false} />}
         <TileLayer
           key={theme}
           url={BASEMAP.url(theme)}
           subdomains="abcd"
           attribution={BASEMAP.attribution}
         />
-        {skyglow && (
+        {skyglow && layer === 'skyglow' && (
           <TileLayer
             url={SKYGLOW}
-            tileSize={1024}
-            zoomOffset={-2}
-            minZoom={2}
-            maxNativeZoom={8}
+            {...modeledZenithSkyglow.leafletOptions}
             opacity={theme === 'dark' ? 0.45 : 0.35} // light enough to read the base map through it
             zIndex={2} // above the base map, which is re-added on a theme switch
             attribution='Skyglow &copy; <a href="https://djlorenz.github.io/astronomy/lp/">David Lorenz</a>'
           />
         )}
-        {onMapClick ? spots.map((s) => <Marker key={s.id} position={[s.lat, s.lng]} icon={dotIcon} interactive={false} />) : (
+        {skyglow && layer === 'bortle' && estimatedBortle.images.map(image => {
+          const [[south, west], [north, east]] = image.bounds
+          const mid = (west + east) / 2
+          const shift = nearestLongitude(mid, longitude) - mid
+          return <ImageOverlay key={image.file} url={rasterUrls['../../../skywindow-map/data/' + image.file]}
+            bounds={[[south, west + shift], [north, east + shift]]} opacity={0.74}
+            attribution="Estimated Bortle: David Lorenz / EOG VIIRS · ClearDarkSky" />
+        })}
+        {onMapClick ? spots.map((s) => <Marker key={s.id} position={[s.lat, nearestLongitude(s.lng, longitude)]} icon={dotIcon} interactive={false} />) : (
         <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={40}>
           {spots.map((s) => (
             <Marker
               key={s.id}
-              position={[s.lat, s.lng]}
+              position={[s.lat, nearestLongitude(s.lng, longitude)]}
               icon={pinIcon(s, s.id === selectedId || s.id === highlightId)}
               zIndexOffset={s.id === selectedId || s.id === highlightId ? 1000 : 0}
               eventHandlers={{ click: () => onSelect?.(s.id) }}
@@ -185,9 +206,14 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
           </button>
           {skyglow && (
             <div className="map-ctl legend">
-              Modeled skyglow
-              <i />
-              <span><span>Darker</span><span>Brighter</span></span>
+              <select aria-label="Light pollution layer" value={layer} onChange={e => setLayer(e.target.value === 'bortle' ? 'bortle' : 'skyglow')}>
+                <option value="skyglow">Modeled skyglow</option>
+                <option value="bortle">Estimated Bortle class</option>
+              </select>
+              {layer === 'skyglow' ? <><i /><span><span>Darker</span><span>Brighter</span></span></> :
+                <div className="bortle-scale" aria-label="Estimated Bortle classes">
+                  {estimatedBortle.bands.map((band, index) => <b key={band} style={{ borderColor: estimatedBortle.colors[index] }}>{band}</b>)}
+                </div>}
             </div>
           )}
         </>

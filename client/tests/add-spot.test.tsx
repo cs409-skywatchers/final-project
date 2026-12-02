@@ -71,7 +71,7 @@ describe('Add a spot', () => {
     expect(screen.getByText('Step 1 of 4')).toBeVisible()
   })
 
-  it('gives a new spot the estimated bortle from nearest spot', async () => {
+  it('labels the nearby catalogue fallback when the numerical atlas is unavailable', async () => {
     const { user } = renderApp('/add?step=1&modal=login')
     await login(user)
     // Forrest W. Bo Wood (Estimated Bortle 4.5) is the known Spot at 39.5514/-88.6222 in the mock data.
@@ -82,6 +82,7 @@ describe('Add a spot', () => {
     expect(await screen.findByText('Estimated Bortle 4.5')).toBeVisible()
     await user.click(screen.getByRole('link', { name: 'Open spot page' }))
     expect(await screen.findByText('Estimated Bortle 4.5')).toBeVisible()
+    expect(screen.getByText('Estimated from the nearest catalogue spot.')).toBeVisible()
     expect(screen.getByRole('complementary', { name: 'At a glance' })).toHaveTextContent('Bortle 4.5 est.')
   })
 })

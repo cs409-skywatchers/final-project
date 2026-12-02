@@ -1,4 +1,5 @@
 // GET /api/spots and GET /api/spots/:id, as described in client/src/api/contract.ts.
+import { sampleAtlas } from '../../../skywindow-map/skywindow_data/sample-atlas.mjs';
 import { Router } from 'express';
 import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
@@ -100,9 +101,8 @@ spotsRouter.get('/:id', async (req, res) => {
 });
 
 // POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a logged-in Member.
-// The form doesn't ask for state or Bortle, so both come from the nearest catalogue
-// spot, the same as the client's mock. Spots farther than NEAREST_MAX_MI from every
-// catalogue spot are refused: we'd have no estimate to give them.
+// Sample sky brightness at the pin. A nearby catalogue site supplies the state and
+// the fallback estimate when the atlas is unavailable.
 spotsRouter.post('/', requireAuth, async (req, res) => {
   const parsed = newSpotSchema.safeParse(req.body ?? {});
   if (!parsed.success) {
@@ -127,10 +127,11 @@ spotsRouter.post('/', requireAuth, async (req, res) => {
     throw new ApiError(422, 'invalid_field', message, { lat: message, lng: message });
   }
 
+  const pinBortle = await sampleAtlas(body.lat, body.lng);
   const { data: row, error } = await supabase
     .from('spots')
-    .insert(toInsertRow(body, req.userId, nearest))
-    .select('id, source_id, name, state, kind, bortle, has_overnight_parking, has_cell_service, entrance_fee')
+    .insert(toInsertRow(body, req.userId, nearest, pinBortle))
+    .select('id, source_id, name, state, kind, bortle, bortle_at_pin, has_overnight_parking, has_cell_service, entrance_fee')
     .single();
   if (error) throw error;
 

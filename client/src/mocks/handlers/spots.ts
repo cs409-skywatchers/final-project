@@ -1,3 +1,4 @@
+import { sampleAtlas } from '../../../../skywindow-map/skywindow_data/sample-atlas.mjs'
 import { http, HttpResponse } from 'msw'
 import type { ListSpotsResponse, NewSpotRequest, SpotDetail } from '../../api/contract'
 import { API_URL } from '../../api/config'
@@ -31,9 +32,10 @@ export const spotHandlers = [
 
     const hidden = { overnightParking: 0, cellService: 0 }
     const spots = (await loadSpots())
+      .filter(s => miles(origin.lat, origin.lng, s.lat, s.lng) <= maxDistance)
       .map((s) => summarize(s, origin))
       .filter((s) => {
-        if (s.distanceMi > maxDistance || s.estimatedBortle > maxBortle || (savedOnly && !savedIds.has(s.id))) return false
+        if (s.estimatedBortle > maxBortle || (savedOnly && !savedIds.has(s.id))) return false
         const parkingOk = !wantParking || s.overnightParking === 'yes'
         const cellOk = !wantCell || s.cellService === 'yes'
         if (parkingOk && cellOk) return true
@@ -76,12 +78,22 @@ export const spotHandlers = [
     if (!db.memberFromRequest(request)) return apiError(401, 'unauthorized', 'Log in to add a Spot.')
     const body = (await request.json()) as NewSpotRequest
     if (!body.name?.trim()) return apiError(422, 'invalid', 'Name the Spot.', { name: 'Name the Spot.' })
-    // The mock has no sky model: a new Spot takes the Estimated Bortle (and state) of the nearest known Spot.
-    const nearest = (await loadSpots()).reduce((a, b) => (miles(body.lat, body.lng, b.lat, b.lng) < miles(body.lat, body.lng, a.lat, a.lng) ? b : a))
+    let nearest
+    let distance = 250
+    for (const site of await loadSpots()) {
+      if (site.kind === 'member_spot') continue
+      const candidate = miles(body.lat, body.lng, site.lat, site.lng)
+      if (candidate <= distance) { nearest = site; distance = candidate }
+    }
+    if (!nearest) {
+      const message = 'SkyWindow can only place Spots within 250 miles of a known Spot.'
+      return apiError(422, 'invalid_field', message, { lat: message, lng: message })
+    }
+    const pinBortle = await sampleAtlas(body.lat, body.lng)
     const { hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere } = body
     const spot: db.AddedSpot = {
-      id: `member:${Date.now()}`, name: body.name.trim(), lat: body.lat, lng: body.lng, state: nearest.state, kind: 'parking_lot',
-      bortle: nearest.bortle, parking: body.overnightParking, cell: body.cellService,
+      id: `member:${Date.now()}`, name: body.name.trim(), lat: body.lat, lng: body.lng, state: nearest.state, kind: 'member_spot',
+      bortle: pinBortle ?? nearest.bortle, bortleBasis: pinBortle == null ? 'nearby_catalogue' : undefined, parking: body.overnightParking, cell: body.cellService,
       hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere,
     }
     db.added.save([...db.added.all(), spot])

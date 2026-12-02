@@ -7,13 +7,13 @@ import SpotCard from '../components/SpotCard'
 import SpotMap, { type Bounds } from '../components/SpotMap'
 import SpotPeek from '../components/SpotPeek'
 import { useIsMobile } from '../lib/useIsMobile'
+import { inBounds } from '../lib/mapBounds'
 import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 
 const PAGE = 30
 
-// shortcut: no antimeridian wrap, this map is North America; fix when it covers the Pacific.
-const inBounds = (s: { lat: number; lng: number }, b: Bounds) => s.lat >= b.south && s.lat <= b.north && s.lng >= b.west && s.lng <= b.east
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 export default function Browse() {
@@ -34,15 +34,13 @@ export default function Browse() {
   const barRef = useRef<HTMLDivElement>(null)
 
   const { bortle, dist, parking, cell, saved } = filters
-  const inArea = area !== null
   useEffect(() => {
     const ctl = new AbortController()
     setFailed(false)
     listSpots(
       {
         lat: origin.lat, lng: origin.lng,
-        // What is in view decides the list, so the distance limit stands down while an area is searched.
-        maxDistanceMi: dist === 'any' || inArea ? undefined : Number(dist),
+        maxDistanceMi: dist === 'any' ? undefined : Number(dist),
         maxBortle: bortle ? Number(bortle) : undefined,
         overnightParking: parking ? 'yes' : undefined,
         cellService: cell ? 'yes' : undefined,
@@ -53,7 +51,7 @@ export default function Browse() {
       .then((r) => { setResult(r); setShown(PAGE) })
       .catch((e) => { if (!ctl.signal.aborted) { console.error(e); setFailed(true) } })
     return () => ctl.abort()
-  }, [origin, dist, bortle, parking, cell, saved, inArea, version])
+  }, [origin, dist, bortle, parking, cell, saved, version])
 
   // A new start point (a town, "Use my location") returns to the distance list.
   useEffect(() => { setArea(null) }, [origin])
@@ -69,7 +67,18 @@ export default function Browse() {
   }, [filtersOpen])
 
   const center = useMemo<[number, number]>(() => [origin.lat, origin.lng], [origin])
-  const spots = useMemo(() => (area ? result?.spots.filter((s) => inBounds(s, area)) : result?.spots), [result, area])
+  const carriers = useMemo(() => {
+    const names = new Set(result?.spots.flatMap(s => s.evidence?.carriers ?? []))
+    if (filters.carrier && filters.carrier !== 'any') names.add(filters.carrier)
+    return [...names].sort()
+  }, [result, filters.carrier])
+  const matching = useMemo(() => result?.spots.filter(s => {
+    if (filters.tested && !s.evidence?.nearbyTests) return false
+    if (!filters.carrier) return true
+    const carriers = s.evidence?.carriers ?? []
+    return filters.carrier === 'any' ? carriers.length > 0 : carriers.includes(filters.carrier)
+  }), [result, filters.carrier, filters.tested])
+  const spots = useMemo(() => area ? matching?.filter(s => inBounds(s, area)) : matching, [matching, area])
   const selected = useMemo(() => spots?.find((s) => s.id === selectedId) ?? null, [spots, selectedId])
   const hidden = [
     parking && result?.hiddenUnknown.overnightParking ? `${result.hiddenUnknown.overnightParking} more with unknown Overnight parking` : null,
@@ -83,7 +92,7 @@ export default function Browse() {
 
   const listBody = (
     <>
-      {hidden.length > 0 && <p className="hidden-note">Hidden: {hidden.join(' and ')}.</p>}
+      {!area && !filters.carrier && !filters.tested && hidden.length > 0 && <p className="hidden-note">Hidden: {hidden.join(' and ')}.</p>}
       {failed && <div className="empty"><h2>Spots did not load</h2><p>Check your connection and try again.</p></div>}
       {spots && spots.length === 0 && (
         <div className="empty">
@@ -113,7 +122,7 @@ export default function Browse() {
           <FiltersButton filters={filters} open={filtersOpen} onClick={() => setFiltersOpen(!filtersOpen)} />
         </SearchBar>
         {filtersOpen && (
-          <FilterPanel filters={filters} set={set} clear={clear} count={spots?.length ?? null} onDone={() => setFiltersOpen(false)} />
+          <FilterPanel carriers={carriers} filters={filters} set={set} clear={clear} count={spots?.length ?? null} onDone={() => setFiltersOpen(false)} />
         )}
       </div>
       {isMobile && filtersOpen && <div className="scrim" onClick={() => setFiltersOpen(false)} />}
@@ -127,7 +136,7 @@ export default function Browse() {
       )}
       <section className="map-pane" aria-label="Map">
         <SpotMap
-          spots={(area ? result?.spots : spots) ?? []} // every match, so pins wait just past the edges as you pan
+          spots={matching ?? []} // every match, so pins wait just past the edges as you pan
           center={center}
           zoom={8}
           selectedId={selectedId}

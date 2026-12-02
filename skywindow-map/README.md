@@ -1,6 +1,6 @@
 # SkyWindow observing map
 
-Search 6,393 observing spots across all 50 states by city or GPS, darkness, parking, and cell service.
+Search 6,394 observing spots across all 50 states by city or GPS, darkness, parking, and cell service.
 
 ## Cell service
 
@@ -16,8 +16,12 @@ From the repository root, run `python3 -m http.server 8000 --directory skywindow
 
 Locations come from [Campsite Atlas / Recreation.gov](https://github.com/kirkwood-justin/campsite-atlas-data), [NPS campgrounds and parking lots](https://www.nps.gov/subjects/developer/api-documentation.htm), and [Wikipedia contributors](https://en.wikipedia.org/wiki/Wikipedia:Reusing_Wikipedia_content). Bortle estimates use [David Lorenz’s VIIRS atlas](https://djlorenz.github.io/astronomy/lp/) and the [ClearDarkSky scale](https://server1.cleardarksky.com/lp/2FrkRvrILlp.html). [NASA Black Marble](https://ladsweb.modaps.eosdis.nasa.gov/missions-and-measurements/products/VJ146A1) supplies daily night lights. City references use [GeoNames via Joelacus (CC BY 4.0)](https://github.com/joelacus/world-cities), and [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) handles city searches.
 
-After merging the workflow into the default branch, set the Actions secret `NPS_API_KEY` and run **Refresh SkyWindow US data**. It publishes daily at 19:37 UTC to `skywindow-data`. For a private repo, serve that branch’s `data/` through the backend and pass its URL to the map as `?data=/api/map-data/`.
+The daily workflow checks providers at 19:37 UTC. It prefers the repository Actions secret `NPS_API_KEY` and can use api.data.gov’s lower-quota public demo key. On NPS rate limits or temporary outages it uses the latest complete NPS input on hand. The manifest records the original NPS fetch date and fallback reason. Pull requests that change the refresh workflow or data pipeline build a downloadable catalogue for review. Scheduled runs on the default branch publish it to `skywindow-data`.
 
-## Frontend handoff
+## App integration
 
-Embed `index.html` in a same-origin iframe. Selecting a pin sends `skywindow:spot-selected` with its stable `id`. Add `?pick=1` to receive `skywindow:location-picked` with `[longitude, latitude]`.
+The React map is in `client/`. For new member pins it samples the Lorenz numerical atlas at the submitted coordinates. If the atlas is unavailable, the API uses the nearest catalogue estimate and the spot detail labels it. State is assigned from the nearest catalogue site within 250 miles.
+
+To enable production database sync, apply `006_catalogue_evidence.sql` after the team’s migration 005 and configure repository Actions secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. The publish job reports a skipped sync until these are configured. It upserts the validated snapshot in one transaction, preserving existing spot IDs and attached reviews and photos. Production Browse reads these changes when configured for the live API. Mock mode uses the snapshot packaged at client build time.
+
+For a local check, run `node server/scripts/import-catalogue.js --dry-run`. Set `CATALOGUE_FILE` to use a different snapshot. Kemil Beach is the positive example for overnight observing access. Its permission is limited to active night-sky viewing. The cell-service switch requires a positive site report. The additional controls match FCC outdoor carrier predictions and nearby Ookla mobile tests independently.

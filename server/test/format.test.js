@@ -112,3 +112,15 @@ test('toDetail passes hazards and viewing directions through, keeping [] as "non
   assert.deepEqual(d.hazards, ['wildlife', 'unlit_trail']);
   assert.deepEqual(d.viewingDirections, []);
 });
+
+test('spot details preserve catalogue evidence alongside member hazards and directions', () => {
+  const evidence = { parkingScope: 'While observing only', carriers: ['Verizon'] };
+  const spot = { ...row, catalogue_evidence: evidence, hazards: ['unlit_trail'], viewing_directions: [] };
+  const detail = toDetail(spot, { reviews: [], fieldUpdates: [], heroPhoto: null });
+  assert.equal(detail.parkingNote, evidence.parkingScope);
+  assert.deepEqual(detail.hazards, ['unlit_trail']);
+  assert.deepEqual(detail.viewingDirections, []);
+  assert.deepEqual(detail.evidence, evidence);
+  assert.equal(toDetail({ ...spot, parking_notes: 'Use the east lot' },
+    { reviews: [], fieldUpdates: [], heroPhoto: null }).parkingNote, 'Use the east lot');
+});

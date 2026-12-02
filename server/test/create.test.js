@@ -69,7 +69,11 @@ test('toInsertRow and the 201 response', () => {
 
   const summary = toSummary({ id: 'uuid-1', source_id: null, ...row, lat: 40.1, lng: -88.2, distance_m: 0, review_count: 0 });
   assert.equal(summary.id, 'uuid-1');
-  assert.equal(summary.kind, 'parking_lot');
+  assert.equal(summary.kind, 'member_spot');
+  assert.equal(summary.bortleBasis, 'nearby_catalogue');
+  const sampled = toInsertRow(body, 'user-1', { state: 'IL', bortle: 4.5 }, 6);
+  assert.equal(sampled.bortle_at_pin, true);
+  assert.equal(sampled.bortle, 6);
   assert.equal(summary.estimatedBortle, 4.5);
   assert.equal(summary.overnightParking, 'yes');
   assert.equal(summary.distanceMi, 0);

@@ -1,7 +1,7 @@
 import type { Direction, FieldUpdateKind, Hazard, SpotKind } from '../api'
 
 export const KIND_LABEL: Record<SpotKind, string> = {
-  campground: 'Campground', parking_lot: 'Parking lot', state_park_reference: 'State park',
+  member_spot: 'Member-added spot', campground: 'Campground', parking_lot: 'Parking lot', state_park_reference: 'State park',
 }
 export const UPDATE_KIND_LABEL: Record<FieldUpdateKind, string> = {
   road_access: 'Road or access', new_lighting: 'New lighting', gate_closure: 'Gate or closure',

@@ -17,9 +17,10 @@ from bortle_raster import build_rasters
 from states import contains
 from mobile import enrich_mobile
 from night_access import observe_access
+from nps_snapshot import national_inputs
 from geography import add_geography, atlas_year
 from logistics import nps_cell, parking_spots, public_cell_pages
-from sources import ATLAS, CAMP_REPO, CITY_REPO, STATES, get, layers, nasa_default_date, nps_pages, raw, revision, wiki_parks
+from sources import ATLAS, CAMP_REPO, CITY_REPO, STATES, get, layers, nasa_default_date, raw, revision, wiki_parks
 
 
 def read_json(path):
@@ -103,8 +104,10 @@ def run(out, cache, capture=None):
             inputs["nasaDateStatus"] = "unavailable"
             print(f"NASA date metadata unavailable. The WMS link still uses the NASA default: {exc}")
     source_day = dt.datetime.strptime(snapshot.strip(), "%B %d, %Y").date()
-    if not 0 <= (today - source_day).days <= 4 and not capture:
-        raise ValueError(f"Nightly location source stalled: {source_day}")
+    if not capture and source_day > today:
+        raise ValueError(f"Campground source has a future release date: {source_day}")
+    if not capture and (today - source_day).days > 4:
+        print(f"Using the latest available campground release ({source_day}); other sources refresh independently.")
     year = atlas_year(html)
     camps = list(csv.DictReader(io.StringIO(camp_text)))
     reports, public_status = public_cell_pages(camps, public_pages)
@@ -114,7 +117,10 @@ def run(out, cache, capture=None):
     if capture and (capture/"nps-campgrounds.json").is_file():
         nps_camps, lots = read_json(capture/"nps-campgrounds.json"), read_json(capture/"nps-parkinglots.json")
     elif not capture and key:
-        nps_camps, lots = nps_pages("campgrounds", key), nps_pages("parkinglots", key)
+        nps_camps, lots, day, reason = national_inputs(key, cache/"nps-inputs.json.gz")
+        inputs["npsFetchedDate"] = day
+        if reason:
+            inputs["npsFallbackReason"] = reason
     else:
         nps_camps, lots = [], []
     if nps_camps and lots:
@@ -124,9 +130,9 @@ def run(out, cache, capture=None):
         inputs["observingGuideErrors"] = observe_access(docs, sources_html)
         inputs["npsCampgroundRecords"] = len(nps_camps)
         inputs["npsParkingLotRecords"] = len(lots)
-        nps_mode = "live_api"
+        nps_mode = "cached_api" if inputs.get("npsFallbackReason") else "live_api"
     existing = out/"manifest.json"
-    if existing.is_file() and read_json(existing).get("npsApi") == "live_api" and nps_mode != "live_api":
+    if existing.is_file() and read_json(existing).get("npsApi") in ("live_api", "cached_api") and nps_mode == "no_key":
         raise ValueError("Restore NPS_API_KEY to avoid replacing enriched data with an unkeyed run")
     located = [d for d in docs if contains(d["state"], *d["location"]["coordinates"], tolerance=.12)]
     inputs["excludedOutsideReportedStateAfterJoin"] = len(docs) - len(located)
