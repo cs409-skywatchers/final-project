@@ -4,7 +4,7 @@
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-03",
+    "sourcesChecked": "2026-12-04",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -70,7 +70,7 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-03T20:18:59+00:00",
+  "builtAt": "2026-12-04T00:53:41+00:00",
   "campgroundSourceDate": "2026-12-03",
   "skyglowAtlasYear": 2025,
   "npsApi": "cached_api",
