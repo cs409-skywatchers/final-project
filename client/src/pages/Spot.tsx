@@ -1,3 +1,4 @@
+import CampgroundPreview from '../components/CampgroundPreview'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { ApiError, getSpot, listReviews, type SpotDetail } from '../api'
@@ -81,13 +82,16 @@ export default function Spot() {
     ...(spot.hazards?.length ? [{ mark: '!', cls: 'hl-warn', title: 'Watch out', sub: spot.hazards.map((h) => HAZARD_LABEL[h]).join(', ') }] : []),
   ]
   const hero = spot.photoCount > 0
+  const preview = spot.kind === 'campground'
+    ? <CampgroundPreview key={spot.id} spot={spot} />
+    : <NightArt seed={id} band />
 
   return (
     <div className="spot">
       <div className="spot-inner">
         {isMobile ? (
           <div className="m-hero">
-            <NightArt seed={id} band />
+            {preview}
             <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
             <button className="round share" aria-label="Share" onClick={share}><Share size={20} /></button>
             <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
@@ -110,8 +114,8 @@ export default function Spot() {
         )}
         {!isMobile && <div className={`gallery${hero ? '' : ' solo'}`}>
           <span className="tile hero">
-            <NightArt seed={id} band />
-            <span className="cam">{hero ? spot.heroCameraSettings : 'No photos yet'}</span>
+            {preview}
+            {spot.kind !== 'campground' && <span className="cam">{hero ? spot.heroCameraSettings : 'No photos yet'}</span>}
           </span>
           {hero && (
             <>

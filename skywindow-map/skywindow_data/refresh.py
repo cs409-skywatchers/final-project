@@ -14,6 +14,7 @@ import xml.etree.ElementTree as ET
 import urllib.parse
 
 from bortle_raster import build_rasters
+from campground_media import add_campground_photos, ridb_photos
 from states import contains
 from mobile import enrich_mobile
 from night_access import observe_access
@@ -137,6 +138,9 @@ def run(out, cache, capture=None):
     located = [d for d in docs if contains(d["state"], *d["location"]["coordinates"], tolerance=.12)]
     inputs["excludedOutsideReportedStateAfterJoin"] = len(docs) - len(located)
     docs = located
+    photo_index, photo_day, photo_mode = ridb_photos(cache/"ridb-photos.json.gz", offline=bool(capture))
+    photo_counts = add_campground_photos(docs, photo_index)
+    photo_meta = dict(**photo_counts, ridbCheckedDate=photo_day, ridbMode=photo_mode)
     city_count = add_geography(docs, city_text, year, cache/f"atlas-{year}", bool(capture))
     counts = validate(docs)
     mobile = enrich_mobile(docs, cache/"mobile")
@@ -165,7 +169,7 @@ def run(out, cache, capture=None):
         layer_doc["estimatedBortle"] = build_rasters(stage, cache/f"atlas-{year}", year, bool(capture))
         (stage/"layers.json").write_text(json.dumps(layer_doc, indent=2)+"\n")
         hashes = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(stage.iterdir())}
-        manifest = dict(schemaVersion=2, cellEvidence=mobile, builtAt=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        manifest = dict(schemaVersion=3, campgroundPhotos=photo_meta, cellEvidence=mobile, builtAt=dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                         campgroundSourceDate=source_day.isoformat(), skyglowAtlasYear=year, npsApi=nps_mode,
                         nasaProviderDefaultDate=nasa_date, sources=inputs, publicNpsPages=public_status,
                         locationCount=len(docs), stateCount=len(counts), locationsByState=counts, cityReferenceCount=city_count,

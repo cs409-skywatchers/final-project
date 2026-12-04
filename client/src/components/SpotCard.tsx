@@ -1,3 +1,4 @@
+import CampgroundPreview from './CampgroundPreview'
 import { Link } from 'react-router'
 import type { SpotSummary } from '../api'
 import { KIND_LABEL, spotPath } from '../lib/format'
@@ -12,7 +13,7 @@ export default function SpotCard({ spot, onHover }: { spot: SpotSummary; onHover
     <li className="card" onMouseEnter={() => onHover?.(spot.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(spot.id)} onBlur={() => onHover?.(null)}>
       <Link className="card-link" to={spotPath(spot.id)}>
         <span className="card-media">
-          <NightArt seed={spot.id} />
+          {spot.kind === 'campground' ? <CampgroundPreview key={spot.id} spot={spot} /> : <NightArt seed={spot.id} />}
           {spot.rating && spot.rating.average >= 4.6 && <span className="badge">Community favorite</span>}
         </span>
         <span className="card-body">

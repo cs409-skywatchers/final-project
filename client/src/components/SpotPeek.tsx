@@ -1,3 +1,4 @@
+import CampgroundPreview from './CampgroundPreview'
 import { Link } from 'react-router'
 import { useEffect, useState } from 'react'
 import { listPhotos, type SpotSummary } from '../api'
@@ -25,11 +26,19 @@ export default function SpotPeek({ spot, onClose }: { spot: SpotSummary; onClose
   }))
   const candidates = [...(uploads?.id === spot.id ? uploads.photos : []), ...references]
   const photos = candidates.filter((p, i) => candidates.findIndex(other => other.kind === p.kind) === i)
+  const daytimeUpload = uploads?.id === spot.id ? uploads.photos.find(p => p.kind === 'daytime') : undefined
   return (
     <div className="peek">
       <Link className="peek-link" to={spotPath(spot.id)}>
-        <span className={'peek-img' + (photos.length ? ' with-photos' : '')}>
-          {photos.length ? photos.map(p => <img key={p.kind} src={p.url} alt={p.caption || p.kind + ' reference photo'} title={p.caption} />) : <NightArt seed={spot.id} />}
+        <span className={'peek-img' + (photos.length || spot.kind === 'campground' ? ' with-photos' : '')}>
+          {spot.kind === 'campground' ? (
+            <>
+              <CampgroundPreview key={spot.id} spot={spot} preferred={daytimeUpload && {
+                url: daytimeUpload.url, caption: daytimeUpload.caption, credit: 'Community photo',
+              }} />
+              {photos.filter(p => p.kind === 'night').map(p => <img key={p.url} src={p.url} alt={p.caption} title={p.caption} />)}
+            </>
+          ) : photos.length ? photos.map(p => <img key={p.kind} src={p.url} alt={p.caption || p.kind + ' reference photo'} title={p.caption} />) : <NightArt seed={spot.id} />}
         </span>
         <span className="peek-body">
           <span className="peek-title">
