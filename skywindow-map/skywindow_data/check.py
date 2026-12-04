@@ -71,6 +71,27 @@ def check(path):
         for name in ("cell", "overnightParking"):
             if r[name]["status"] != "unknown" and not r[name].get("source"):
                 raise ValueError(f"Missing source at {r['_id']}")
+    if manifest.get("schemaVersion", 1) >= 3:
+        counts = Counter()
+        for r in rows:
+            if r["kind"] != "campground":
+                continue
+            photos = [p for p in r.get("photos", []) if p.get("kind") == "operator_photo"]
+            if not photos:
+                counts["aerial"] += 1
+                continue
+            p = photos[0]
+            if not p["url"].startswith("https://"):
+                raise ValueError(f"Invalid preview URL at {r['_id']}")
+            if p.get("provider") == "RIDB":
+                if not p["url"].startswith("https://cdn.recreation.gov/") or p.get("entityType") not in ("facility", "campsite"):
+                    raise ValueError(f"Invalid RIDB preview at {r['_id']}")
+                counts["ridbFacility" if p["entityType"] == "facility" else "ridbCampsite"] += 1
+            else:
+                counts["nps"] += 1
+        if any(counts[k] != manifest["campgroundPhotos"][k] for k in ("nps", "ridbFacility", "ridbCampsite", "aerial")):
+            raise ValueError("Campground photo counts differ")
+        print(f"Campground previews: {dict(counts)}")
     for name, field in (("parkingByStatus", "overnightParking"), ("cellByStatus", "cell")):
         if dict(Counter(r[field]["status"] for r in rows)) != manifest[name]:
             raise ValueError(f"{field} counts disagree")

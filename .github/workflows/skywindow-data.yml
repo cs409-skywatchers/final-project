@@ -27,7 +27,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r skywindow-map/skywindow_data/requirements.txt
-      - name: Cache atlas tiles and cell-service matches
+      - name: Test campground photo matching
+        run: python -m unittest discover -s skywindow-map/skywindow_data -p test_campground_media.py
+      - name: Cache atlas tiles, cell-service matches and campground photo links
         uses: actions/cache@v4
         with:
           path: skywindow-map/.cache

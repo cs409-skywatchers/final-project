@@ -1,3 +1,4 @@
+import {aerialPhoto} from '../skywindow_data/aerial-photo.mjs';
 import {matchesCell, nearbySpots, searchUSCities, coordinatesFromGPS} from '../skywindow_data/spot-search.mjs';
 
 const $ = id => document.getElementById(id);
@@ -195,15 +196,24 @@ async function start() {
     if(d.observingAccess)body.append(el('p',d.observingAccess.scope));
     if(d.cell.operatorNote)body.append(el('p',d.cell.operatorNote));
     if(d.sharedSourceCoordinate)body.append(el('small','Several records share this location reference.'));
-    if(d.photos?.length){
+    const aerial=d.kind==='campground'?aerialPhoto(d.location.coordinates[1],d.location.coordinates[0]):null;
+    const photos=d.photos?.length?d.photos.slice(0,2):aerial?[aerial]:[];
+    if(photos.length){
       const gallery=el('div',null,'images');
-      const photos=d.photos.slice(0,2);
       for(const photo of photos){
         const a=external('',photo.url); if(!a)continue;
-        const fig=el('figure'),img=el('img');img.alt=photo.caption||d.name;img.loading='lazy';img.src=a.href;
-        img.onerror=()=>{img.hidden=true;a.textContent='View source photo';};
-        a.append(img);const title=photo.kind==='night_reference'?'Night-sky reference':photo.kind==='location_reference'?'Location reference':'Operator photo';
-        fig.append(a,el('figcaption',[title,photo.credit].filter(Boolean).join(' · ')));gallery.append(fig);
+        const fig=el('figure'),img=el('img'),caption=el('figcaption');
+        const show=p=>{
+          const title=p.kind==='aerial_reference'?'Aerial view':p.kind==='night_reference'?'Night-sky reference':p.kind==='location_reference'?'Location reference':'Operator photo';
+          caption.textContent=[title,p.credit].filter(Boolean).join(' · ');
+          img.alt=p.caption||d.name; a.href=p.url; img.src=p.url;
+        };
+        img.loading='lazy';
+        img.onerror=()=>{
+          if(aerial && img.src!==aerial.url && photo===photos[0])show(aerial);
+          else {img.hidden=true;a.textContent='View image at source';}
+        };
+        show(photo);a.append(img);fig.append(a,caption);gallery.append(fig);
       }body.append(gallery);
     }
     const notes=el('details');notes.append(el('summary','Access notes and sources'));

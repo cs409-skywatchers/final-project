@@ -8,6 +8,10 @@ Filter by carrier for predicted outdoor 4G LTE or 5G, by nearby measurements for
 
 Carrier records come from [FCC filings via Esri Living Atlas](https://www.arcgis.com/home/item.html?id=dd4bdbfa87df4910a08ee727e5e36614), matched by resolution-9 H3 hexagon. Test counts come from the latest four published quarters of [Speedtest by Ookla](https://registry.opendata.aws/speedtest-global-performance/), matched by zoom-16 tile. These derived counts use [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Tests can be elsewhere in the same tile and do not identify a carrier. Source dates and counts are in `data/manifest.json`.
 
+## Campground previews
+
+The daily refresh matches [Recreation.gov RIDB media](https://ridb.recreation.gov/download) by facility ID or by a campsite’s recorded parent facility. Existing National Park Service photos take priority. The catalogue keeps the selected photo URL, caption and credit. For campgrounds without a photo or with a broken link, the preview requests a labeled [USGS aerial image](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer) centered on the pin. Image files stay with their providers.
+
 ## Run locally
 
 From the repository root, run `python3 -m http.server 8000 --directory skywindow-map` and open [localhost:8000](http://localhost:8000). The bundled data works without an API key. To verify the snapshot, run `python3 skywindow-map/skywindow_data/check.py skywindow-map/data`.

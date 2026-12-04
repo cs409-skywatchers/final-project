@@ -502,3 +502,8 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
 .bortle-scale b { flex: 1; text-align: center; border-top: 7px solid; font-size: 10px; }
 .peek-img.with-photos { display: flex; overflow: hidden; }
 .peek-img.with-photos img { object-fit: cover; flex: 1; min-width: 0; width: 100%; height: 100%; }
+
+.campground-preview { position: relative; display: block; width: 100%; height: 100%; min-width: 0; overflow: hidden; }
+.campground-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.campground-preview .photo-credit { position: absolute; right: 4px; bottom: 4px; max-width: 95%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #000b; color: white; padding: 2px 5px; border-radius: 3px; font-size: 10px; }
+.peek-img.with-photos > .campground-preview { flex: 1; }
