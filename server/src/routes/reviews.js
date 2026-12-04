@@ -7,6 +7,7 @@ import { cameraSettings, spotId, toReview } from '../spots/format.js';
 import { fieldsFrom } from '../spots/create.js';
 import { parseCameraSettings } from '../photos/camera.js';
 import { reviewSchema } from '../reviews/schema.js';
+import { deleteReview } from '../deletion.js';
 
 export const reviewsRouter = Router();
 
@@ -76,4 +77,11 @@ reviewsRouter.put('/:id/reviews/mine', requireAuth, async (req, res) => {
     if (error) throw error;
     if (!data) throw new ApiError(404, 'not_found', "You haven't reviewed this Spot yet.");
     res.json(toReview(data, spotId(spot)));
+});
+
+// DELETE /spots/:id/reviews/mine -> 204. 404 when the caller has no Review here.
+reviewsRouter.delete('/:id/reviews/mine', requireAuth, async (req, res) => {
+    const spot = await findSpot(req.params.id);
+    await deleteReview(supabase, spot.id, req.userId);
+    res.status(204).end();
 });

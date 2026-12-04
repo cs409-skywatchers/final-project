@@ -1,7 +1,8 @@
 import CampgroundPreview from '../components/CampgroundPreview'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, getSpot, listReviews, type SpotDetail } from '../api'
+import { ApiError, deleteSpot, getSpot, listReviews, type SpotDetail } from '../api'
+import ConfirmDelete from '../components/ConfirmDelete'
 import NightArt from '../components/NightArt'
 import SpotMap from '../components/SpotMap'
 import { Back, Heart, Share, Star } from '../components/Icons'
@@ -20,7 +21,7 @@ const feeText = (free: boolean | null, free_label = 'Free') => (free === true ? 
 export default function Spot() {
   const id = useParams().id!
   const { origin } = useOrigin()
-  const { member, saved, toggleSave, requireLogin, version, notify } = useSession()
+  const { member, saved, toggleSave, requireLogin, version, notify, refresh } = useSession()
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
@@ -239,6 +240,21 @@ export default function Spot() {
                 <SpotMap spots={[spot]} center={[spot.lat, spot.lng]} zoom={10} popup={false} controls={false} />
               </div>
             </section>
+
+            {member && spot.addedBy?.id === member.id && (
+              <section className="danger-zone">
+                <h3>You added this spot</h3>
+                <p className="sub">You can delete it until another member posts a review, photo or field update here.</p>
+                <ConfirmDelete label="Delete this spot" confirmLabel="Delete spot"
+                  prompt="Delete this spot and everything you posted on it? This can't be undone."
+                  onConfirm={async () => {
+                    await deleteSpot(id)
+                    navigate('/')
+                    refresh()
+                    notify('Spot deleted')
+                  }} />
+              </section>
+            )}
           </div>
 
           {isMobile ? (

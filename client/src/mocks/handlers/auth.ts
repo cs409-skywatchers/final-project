@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { AuthResponse, LoginRequest, SignupRequest } from '../../api/contract'
+import type { AuthResponse, DeleteAccountRequest, LoginRequest, SignupRequest } from '../../api/contract'
 import { API_URL } from '../../api/config'
 import * as db from '../db'
 import { apiError } from '../util'
@@ -38,5 +38,18 @@ export const authHandlers = [
   http.get(`${API_URL}/me`, ({ request }) => {
     const m = db.memberFromRequest(request)
     return m ? HttpResponse.json({ id: m.id, username: m.username, email: m.email }) : apiError(401, 'unauthorized', 'Log in first.')
+  }),
+
+  // Members the mock login created on the fly have no password; any non-empty one then works.
+  http.delete(`${API_URL}/me`, async ({ request }) => {
+    const m = db.memberFromRequest(request)
+    if (!m) return apiError(401, 'unauthorized', 'Log in to continue.')
+    const { password } = (await request.json()) as DeleteAccountRequest
+    if (!password) return apiError(422, 'invalid_field', 'Check the highlighted fields.', { password: 'Enter your password.' })
+    if (m.password && password !== m.password) {
+      return apiError(422, 'invalid_field', 'Check the highlighted fields.', { password: 'That password is not right.' })
+    }
+    db.removeMember(m.id)
+    return new HttpResponse(null, { status: 204 })
   }),
 ]

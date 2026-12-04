@@ -74,8 +74,23 @@ export const spotHandlers = [
     return HttpResponse.json(detail)
   }),
 
+  http.delete(`${API_URL}/spots/:id`, ({ params, request }) => {
+    const m = db.memberFromRequest(request)
+    if (!m) return apiError(401, 'unauthorized', 'Log in to continue.')
+    const id = decodeURIComponent(params.id as string)
+    const spot = db.added.all().find((s) => s.id === id)
+    if (!spot?.createdBy || spot.createdBy !== m.id) return apiError(403, 'forbidden', 'Only the member who added this Spot can delete it.')
+    const byOthers = (list: { spotId: string; author: { id: string } }[]) => list.some((x) => x.spotId === id && x.author.id !== m.id)
+    if (byOthers(db.reviews.all()) || byOthers(db.updates.all()) || byOthers(db.photos.all())) {
+      return apiError(409, 'conflict', "Other members have posted reviews, photos or field updates here, so this Spot can't be deleted.")
+    }
+    db.removeSpot(id)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.post(`${API_URL}/spots`, async ({ request }) => {
-    if (!db.memberFromRequest(request)) return apiError(401, 'unauthorized', 'Log in to add a Spot.')
+    const member = db.memberFromRequest(request)
+    if (!member) return apiError(401, 'unauthorized', 'Log in to add a Spot.')
     const body = (await request.json()) as NewSpotRequest
     if (!body.name?.trim()) return apiError(422, 'invalid', 'Name the Spot.', { name: 'Name the Spot.' })
     let nearest
@@ -94,7 +109,7 @@ export const spotHandlers = [
     const spot: db.AddedSpot = {
       id: `member:${Date.now()}`, name: body.name.trim(), lat: body.lat, lng: body.lng, state: nearest.state, kind: 'member_spot',
       bortle: pinBortle ?? nearest.bortle, bortleBasis: pinBortle == null ? 'nearby_catalogue' : undefined, parking: body.overnightParking, cell: body.cellService,
-      hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere,
+      hazards, viewingDirections, terrain, horizon, parkingNote, gettingThere, createdBy: member.id,
     }
     db.added.save([...db.added.all(), spot])
     return HttpResponse.json(summarize(spot, body), { status: 201 })

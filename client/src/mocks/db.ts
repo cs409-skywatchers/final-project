@@ -30,7 +30,37 @@ export const photos = { all: () => read<Photo[]>(KEYS.photos, []), save: (l: Pho
 
 /** Spots Members added, with the ground details the trimmed Spot data has no room for. */
 export type AddedSpot = RawSpot & Pick<NewSpotRequest, 'gettingThere' | 'terrain' | 'horizon' | 'parkingNote' | 'hazards' | 'viewingDirections'>
+  & { /** The Member who added it; null once they delete their account. Older demo pins have none. */ createdBy?: string | null }
 export const added = { all: () => read<AddedSpot[]>(KEYS.added, []), save: (l: AddedSpot[]) => write(KEYS.added, l) }
+
+/** Who added a Spot, as SpotDetail.addedBy. */
+export function addedBy(spotId: string) {
+  const creator = added.all().find((s) => s.id === spotId)?.createdBy
+  const m = creator ? members.all().find((x) => x.id === creator) : undefined
+  return m ? { id: m.id, username: m.username } : null
+}
+
+/** Deletes one Spot a Member added, with everything posted there. */
+export function removeSpot(spotId: string) {
+  added.save(added.all().filter((s) => s.id !== spotId))
+  reviews.save(reviews.all().filter((r) => r.spotId !== spotId))
+  updates.save(updates.all().filter((u) => u.spotId !== spotId))
+  photos.save(photos.all().filter((p) => p.spotId !== spotId))
+  const lists = read<Record<string, string[]>>(KEYS.saved, {})
+  write(KEYS.saved, Object.fromEntries(Object.entries(lists).map(([m, ids]) => [m, ids.filter((id) => id !== spotId)])))
+}
+
+/** Deletes a Member with their Reviews, Field updates, Photos and Saved spots. Spots they added stay. */
+export function removeMember(memberId: string) {
+  members.save(members.all().filter((m) => m.id !== memberId))
+  reviews.save(reviews.all().filter((r) => r.author.id !== memberId))
+  updates.save(updates.all().filter((u) => u.author.id !== memberId))
+  photos.save(photos.all().filter((p) => p.author.id !== memberId))
+  const lists = read<Record<string, string[]>>(KEYS.saved, {})
+  delete lists[memberId]
+  write(KEYS.saved, lists)
+  added.save(added.all().map((s) => (s.createdBy === memberId ? { ...s, createdBy: null } : s)))
+}
 
 /** "Reset demo data": forgets every Member, session, Saved spot and post the mock has stored. */
 export function resetDemoData() {

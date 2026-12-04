@@ -120,6 +120,8 @@ export interface SpotDetail extends SpotSummary {
   photoCount: number
   /** Camera settings of the first Night photo; null when there is none. */
   heroCameraSettings: string | null
+  /** The Member who added this Spot; null for catalogue Spots and for Members who deleted their account. */
+  addedBy: { id: string; username: string } | null
   /** Latest Reviews, newest first (at most 4). */
   reviews: Review[]
   /** Latest Field updates, newest first (at most 3). */
@@ -177,6 +179,12 @@ export interface LoginRequest { email: string; password: string }
 export interface AuthResponse { token: string; member: Member }
 
 /** GET /me → Member (401 without a valid token). */
+/**
+ * DELETE /me → 204. Deletes the Member and their Reviews, Photos, Field updates and Saved spots.
+ * Spots they added stay, with addedBy null. 422 {password} when the password is wrong.
+ */
+export interface DeleteAccountRequest { password: string }
+/** DELETE /spots/:id → 204. 403 unless the caller added the Spot; 409 once another Member has posted there. */
 
 /** GET /me/saved → { spotIds }. PUT /me/saved/:spotId and DELETE /me/saved/:spotId → 204, both idempotent. */
 export interface SavedResponse { spotIds: string[] }
@@ -191,6 +199,7 @@ export interface ReviewRequest {
   cameraSettings?: string | null
 }
 /** PUT /spots/:id/reviews/mine → Review (edit the caller's own Review; 404 if none). */
+/** DELETE /spots/:id/reviews/mine → 204 (delete the caller's own Review; 404 if none). Its Photos stay. */
 
 /** GET /spots/:id/field-updates → FieldUpdate[] (newest first). */
 /** POST /spots/:id/field-updates → 201 FieldUpdate. */

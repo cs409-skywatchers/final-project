@@ -20,7 +20,8 @@ interface Session {
   requireLogin: (reason: string, after: () => void) => void
   completeLogin: (auth: AuthResponse) => Promise<void>
   closeModal: () => void
-  logout: () => void
+  /** Forgets the Member on this device; `message` replaces the "Logged out" toast (e.g. after deleting the account). */
+  logout: (message?: string) => void
   toggleSave: (spotId: string) => void
   resetDemoData: () => Promise<void>
 }
@@ -99,12 +100,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (after) setPending(() => after)
   }, [gate, notify, closeModal])
 
-  const logout = useCallback(() => {
+  const logout = useCallback((message = 'Logged out') => {
     setToken(null)
     setMember(null)
     setSaved(new Set())
     setVersion((v) => v + 1)
-    notify('Logged out')
+    notify(message)
   }, [notify])
 
   const toggleSave = useCallback((id: string) => {

@@ -122,7 +122,7 @@ export function toFieldUpdate(row, id) {
 }
 
 /** get_spot row + latest reviews, field updates and first night photo -> SpotDetail. */
-export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
+export function toDetail(row, { reviews, fieldUpdates, heroPhoto, addedBy = null }) {
   const id = spotId(row);
   return {
     ...toSummary(row),
@@ -135,6 +135,7 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto }) {
     rating: toRating(row, { categories: true }),
     photoCount: row.photo_count ?? 0,
     heroCameraSettings: cameraSettings(heroPhoto),
+    addedBy: addedBy ? { id: addedBy.id, username: addedBy.username } : null,
     reviews: reviews.map((r) => toReview(r, id)),
     fieldUpdates: fieldUpdates.map((u) => toFieldUpdate(u, id)),
   };

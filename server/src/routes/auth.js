@@ -5,6 +5,7 @@ import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
 import { signToken } from '../auth.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { deleteAccount } from '../deletion.js';
 
 export const authRouter = Router();
 export const meRouter = Router();
@@ -92,4 +93,17 @@ meRouter.get('/', requireAuth, async (req, res) => {
     if (error) throw error;
     if (!member) throw new ApiError(401, 'unauthorized', 'Log in to continue.');
     res.json(member);
+});
+
+const deleteAccountSchema = z.object({ password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.') });
+
+// DELETE /me { password } -> 204. Deletes the Member with their Reviews, Photos, Field updates
+// and Saved spots. Spots they added stay, credited to "Former member".
+meRouter.delete('/', requireAuth, async (req, res) => {
+    const parsed = deleteAccountSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+        throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
+    }
+    await deleteAccount(supabase, req.userId, parsed.data.password);
+    res.status(204).end();
 });

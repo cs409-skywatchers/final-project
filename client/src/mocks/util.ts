@@ -74,5 +74,6 @@ export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Om
     rating: summary.rating ? { ...summary.rating, accessibility: avg(ratingsFor(s.id).stars[0]), darkness: avg(ratingsFor(s.id).stars[1]), safety: avg(ratingsFor(s.id).stars[2]) } : null,
     photoCount: (c?.photoCount ?? 0) + db.photos.all().filter((p) => p.spotId === s.id).length,
     heroCameraSettings: c?.heroCamera ?? null,
+    addedBy: db.addedBy(s.id),
   }
 }

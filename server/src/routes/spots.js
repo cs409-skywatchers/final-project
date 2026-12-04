@@ -6,6 +6,8 @@ import { ApiError } from '../errors.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { NEAREST_MAX_MI, fieldsFrom, newSpotSchema, pickNearest, toInsertRow } from '../spots/create.js';
 import { filterSpots, toDetail, toSummary } from '../spots/format.js';
+import { findSpot } from '../spots/resolve.js';
+import { deleteSpot } from '../deletion.js';
 
 export const spotsRouter = Router();
 
@@ -72,8 +74,8 @@ spotsRouter.get('/:id', async (req, res) => {
   if (error) throw error;
   if (!row) throw new ApiError(404, 'not_found', 'No Spot has that id.');
 
-  // The rest is keyed by the row's uuid. All three queries run at the same time.
-  const [reviews, fieldUpdates, heroPhoto] = await Promise.all([
+  // The rest is keyed by the row's uuid. All four queries run at the same time.
+  const [reviews, fieldUpdates, heroPhoto, creator] = await Promise.all([
     supabase
       .from('reviews')
       .select('id, rating_access, rating_darkness, rating_safety, body, camera_settings, created_at, updated_at, users(id, username)')
@@ -94,10 +96,21 @@ spotsRouter.get('/:id', async (req, res) => {
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
+    // Who added the Spot: users(...) follows spots.created_by. null for catalogue spots.
+    supabase.from('spots').select('users(id, username)').eq('id', row.id).maybeSingle(),
   ]);
-  for (const result of [reviews, fieldUpdates, heroPhoto]) if (result.error) throw result.error;
+  for (const result of [reviews, fieldUpdates, heroPhoto, creator]) if (result.error) throw result.error;
 
-  res.json(toDetail(row, { reviews: reviews.data, fieldUpdates: fieldUpdates.data, heroPhoto: heroPhoto.data }));
+  res.json(toDetail(row, {
+    reviews: reviews.data, fieldUpdates: fieldUpdates.data, heroPhoto: heroPhoto.data, addedBy: creator.data?.users ?? null,
+  }));
+});
+
+// DELETE /spots/:id -> 204. 403 unless the caller added the Spot; 409 once other Members have posted there.
+spotsRouter.delete('/:id', requireAuth, async (req, res) => {
+  const spot = await findSpot(req.params.id);
+  await deleteSpot(supabase, spot.id, req.userId);
+  res.status(204).end();
 });
 
 // POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a logged-in Member.

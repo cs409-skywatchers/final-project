@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, createReview, getToken, editReview, listReviews, uploadPhoto, type Review } from '../api'
+import { ApiError, createReview, deleteReview, getToken, editReview, listReviews, uploadPhoto, type Review } from '../api'
+import ConfirmDelete from '../components/ConfirmDelete'
 import { Close, Upload } from '../components/Icons'
 import NightArt from '../components/NightArt'
 import { KIND_LABEL, spotPath } from '../lib/format'
@@ -171,6 +172,18 @@ export default function Review() {
           <button className="btn btn-primary" disabled={busy}>{mine ? 'Save changes' : 'Post review'}</button>
         </div>
       </form>
+      {mine && (
+        <section className="danger-zone">
+          <ConfirmDelete label="Delete your review" confirmLabel="Delete review"
+            prompt="Delete your review of this Spot? Your ratings and text are removed. Photos you posted stay."
+            onConfirm={async () => {
+              await deleteReview(id)
+              navigate(spotPath(id))
+              refresh()
+              notify('Review deleted')
+            }} />
+        </section>
+      )}
     </main>
   )
 }
