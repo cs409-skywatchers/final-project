@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
-import { ApiError, createFieldUpdate, getToken, login, signup, type FieldUpdateKind } from '../api'
+import { ApiError, createFieldUpdate, deleteAccount, getToken, login, signup, type FieldUpdateKind } from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
@@ -160,6 +160,47 @@ function FieldUpdateForm() {
   )
 }
 
+/** `?modal=delete-account`: asks for the password again, then deletes the account and logs out. */
+function DeleteAccount() {
+  const { member, closeModal, logout } = useSession()
+  const [error, setError] = useState<string | undefined>()
+  const [formError, setFormError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  // After a deletion the modal leaves the URL a render later than the Member leaves the session.
+  const [deleted, setDeleted] = useState(false)
+  if (deleted) return null
+  if (!member) return <p>Log in to manage your account.</p>
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const password = String(new FormData(e.currentTarget).get('password') ?? '')
+    if (!password) return setError('Enter your password.')
+    setBusy(true); setError(undefined); setFormError(null)
+    try {
+      await deleteAccount({ password })
+      setDeleted(true)
+      closeModal()
+      logout('Your account was deleted')
+    } catch (err) {
+      if (err instanceof ApiError && err.fields.password) setError(err.fields.password)
+      else setFormError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setBusy(false)
+    }
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      <h3>Delete {member.username}?</h3>
+      <p>This permanently deletes your account, reviews, photos, field updates and saved spots.
+        Spots you added stay on the map, credited to "Former member".</p>
+      {formError && <p className="form-error" role="alert">{formError}</p>}
+      <Field label="Password" name="password" type="password" placeholder="Enter your password to confirm" error={error} autoFocus />
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-danger" disabled={busy}>Delete account</button>
+      </div>
+    </form>
+  )
+}
+
 export default function Modals() {
   const [params] = useSearchParams()
   const { patch } = useParamUpdater()
@@ -175,6 +216,9 @@ export default function Modals() {
     return (
       <Dialog title="Post a field update" onClose={closeModal}><FieldUpdateForm /></Dialog>
     )
+  }
+  if (modal === 'delete-account') {
+    return <Dialog title="Delete account" onClose={closeModal}><DeleteAccount /></Dialog>
   }
   return null
 }

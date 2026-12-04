@@ -40,4 +40,14 @@ export const reviewHandlers = [
     db.reviews.save(all.map((r) => (r.id === mine.id ? edited : r)))
     return HttpResponse.json(edited)
   }),
+
+  http.delete(`${API_URL}/spots/:id/reviews/mine`, ({ request, params }) => {
+    const m = db.memberFromRequest(request)
+    if (!m) return apiError(401, 'unauthorized', 'Log in to delete your Review.')
+    const all = db.reviews.all()
+    const mine = all.find((r) => r.spotId === spotId(params) && r.author.id === m.id)
+    if (!mine) return apiError(404, 'not_found', "You haven't reviewed this Spot.")
+    db.reviews.save(all.filter((r) => r.id !== mine.id))
+    return new HttpResponse(null, { status: 204 })
+  }),
 ]

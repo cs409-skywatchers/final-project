@@ -1,5 +1,8 @@
 import { cameraSettings } from '../spots/format.js';
 
+/** The Supabase Storage bucket that holds uploaded photo files. */
+export const PHOTO_BUCKET = 'photos';
+
 export function toPhoto(row, spotKey, urlFor) {
     return {
         id: row.id,

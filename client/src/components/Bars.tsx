@@ -35,6 +35,7 @@ function AccountMenu() {
             <>
               <p className="who">Signed in as {member.username}</p>
               <button role="menuitem" onClick={pick(logout)}>Log out</button>
+              <button role="menuitem" className="danger-link" onClick={pick(() => patch({ modal: 'delete-account' }))}>Delete account</button>
             </>
           ) : (
             <>

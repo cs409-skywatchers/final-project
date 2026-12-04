@@ -7,11 +7,10 @@ import { findSpot } from '../spots/resolve.js';
 import { spotId } from '../spots/format.js';
 import { parseCameraSettings } from '../photos/camera.js';
 import { readUpload, sniffImage } from '../photos/upload.js';
-import { toPhoto } from '../photos/format.js';
+import { PHOTO_BUCKET as BUCKET, toPhoto } from '../photos/format.js';
 
 export const photosRouter = Router();
 
-const BUCKET = 'photos';
 const PHOTO_COLUMNS =
     'id, kind, storage_path, created_at, camera_model, focal_length_mm, aperture, shutter_seconds, iso, users(id, username)';
 const urlFor = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;

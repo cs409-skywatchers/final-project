@@ -1,6 +1,6 @@
 import { request } from './client'
 import type {
-  AuthResponse, FieldUpdate, FieldUpdateRequest, ListSpotsQuery, ListSpotsResponse, LoginRequest, Member,
+  AuthResponse, DeleteAccountRequest, FieldUpdate, FieldUpdateRequest, ListSpotsQuery, ListSpotsResponse, LoginRequest, Member,
   NewSpotRequest, Photo, PhotosResponse, Review, ReviewRequest, SavedResponse, SignupRequest, SpotDetail, SpotSummary,
 } from './contract'
 
@@ -16,6 +16,7 @@ export const getSpot = (id: string, origin: { lat: number; lng: number }, signal
 export const signup = (body: SignupRequest) => request<AuthResponse>('/auth/signup', { method: 'POST', body })
 export const login = (body: LoginRequest) => request<AuthResponse>('/auth/login', { method: 'POST', body })
 export const getMe = () => request<Member>('/me')
+export const deleteAccount = (body: DeleteAccountRequest) => request<void>('/me', { method: 'DELETE', body })
 export const listSaved = () => request<SavedResponse>('/me/saved')
 export const saveSpot = (id: string) => request<void>(`/me/saved/${encodeURIComponent(id)}`, { method: 'PUT' })
 export const unsaveSpot = (id: string) => request<void>(`/me/saved/${encodeURIComponent(id)}`, { method: 'DELETE' })
@@ -23,6 +24,7 @@ export const unsaveSpot = (id: string) => request<void>(`/me/saved/${encodeURICo
 export const listReviews = (id: string) => request<Review[]>(`${sp(id)}/reviews`)
 export const createReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews`, { method: 'POST', body })
 export const editReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews/mine`, { method: 'PUT', body })
+export const deleteReview = (id: string) => request<void>(`${sp(id)}/reviews/mine`, { method: 'DELETE' })
 export const listFieldUpdates = (id: string) => request<FieldUpdate[]>(`${sp(id)}/field-updates`)
 export const createFieldUpdate = (id: string, body: FieldUpdateRequest) =>
   request<FieldUpdate>(`${sp(id)}/field-updates`, { method: 'POST', body })
@@ -35,3 +37,4 @@ export const uploadPhoto = (id: string, p: { file: File; kind: Photo['kind']; ca
   return request<Photo>(`${sp(id)}/photos`, { method: 'POST', body })
 }
 export const createSpot = (body: NewSpotRequest) => request<SpotSummary>('/spots', { method: 'POST', body })
+export const deleteSpot = (id: string) => request<void>(sp(id), { method: 'DELETE' })
