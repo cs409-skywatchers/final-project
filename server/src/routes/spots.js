@@ -96,8 +96,8 @@ spotsRouter.get('/:id', async (req, res) => {
       .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle(),
-    // Who added the Spot: users(...) follows spots.created_by. null for catalogue spots.
-    supabase.from('spots').select('users(id, username)').eq('id', row.id).maybeSingle(),
+    // Who added the Spot. spots reaches users two ways (created_by, and saved_spots), so name the column. null for catalogue spots.
+    supabase.from('spots').select('users!created_by(id, username)').eq('id', row.id).maybeSingle(),
   ]);
   for (const result of [reviews, fieldUpdates, heroPhoto, creator]) if (result.error) throw result.error;
 
