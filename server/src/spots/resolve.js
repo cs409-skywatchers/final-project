@@ -16,6 +16,12 @@ export async function findSpot(key) {
     throw new ApiError(404, 'not_found', 'No such spot.');
 }
 
+/** 404 for an id that is not a uuid, before it reaches Postgres (which would answer 500 for bad uuid syntax). */
+export function requireUuid(id, what) {
+    if (!UUID.test(String(id))) throw new ApiError(404, 'not_found', `No ${what} has that id.`);
+    return id;
+}
+
 export async function resolveSpotId(key) {
     return (await findSpot(key)).id;
 }

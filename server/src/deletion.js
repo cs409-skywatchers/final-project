@@ -25,6 +25,33 @@ export async function deleteReview(db, spotUuid, userId) {
     if (!data.length) throw new ApiError(404, 'not_found', "You haven't reviewed this Spot.");
 }
 
+/** DELETE /spots/:id/photos/:photoId. Only the Member who posted it; removes the file too. 404 otherwise. */
+export async function deletePhoto(db, spotUuid, photoId, userId) {
+    const { data, error } = await db
+        .from('photos')
+        .delete()
+        .eq('id', photoId)
+        .eq('spot_id', spotUuid)
+        .eq('user_id', userId)
+        .select('storage_path');
+    if (error) throw error;
+    if (!data.length) throw new ApiError(404, 'not_found', 'You have no photo with that id here.');
+    await removeFiles(db, data.map((p) => p.storage_path));
+}
+
+/** DELETE /spots/:id/field-updates/:updateId. Only the Member who posted it. 404 otherwise. */
+export async function deleteFieldUpdate(db, spotUuid, updateId, userId) {
+    const { data, error } = await db
+        .from('status_updates')
+        .delete()
+        .eq('id', updateId)
+        .eq('spot_id', spotUuid)
+        .eq('user_id', userId)
+        .select('id');
+    if (error) throw error;
+    if (!data.length) throw new ApiError(404, 'not_found', 'You have no field update with that id here.');
+}
+
 const SPOT_REFUSALS = {
     not_found: [404, 'not_found', 'No such spot.'],
     forbidden: [403, 'forbidden', 'Only the member who added this Spot can delete it.'],

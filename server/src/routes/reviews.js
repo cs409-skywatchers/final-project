@@ -12,19 +12,20 @@ import { deleteReview } from '../deletion.js';
 export const reviewsRouter = Router();
 
 const REVIEW_COLUMNS =
-    'id, rating_access, rating_darkness, rating_safety, body, camera_settings, created_at, updated_at, users(id, username)';
+    'id, rating_access, rating_darkness, rating_safety, body, camera_settings, visited_on, created_at, updated_at, users(id, username)';
 
 function readReview(body) {
     const parsed = reviewSchema.safeParse(body ?? {});
     if (!parsed.success) {
         throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
     }
-    const { accessibility, darkness, safety, text, cameraSettings: camera } = parsed.data;
+    const { accessibility, darkness, safety, text, cameraSettings: camera, visitedOn } = parsed.data;
     return {
         rating_access: accessibility,
         rating_darkness: darkness,
         rating_safety: safety,
         body: text || null,
+        visited_on: visitedOn,
 
         camera_settings: cameraSettings(parseCameraSettings(camera)),
     };

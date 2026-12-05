@@ -73,6 +73,19 @@ test('filterSpots: yes-only filters, hiddenUnknown, darkest then nearest', () =>
   assert.deepEqual(both.hiddenUnknown, { overnightParking: 1, cellService: 1 }); // c, b
 });
 
+test('filterSpots: kinds and confirmed-free entry, before the yes-only filters', () => {
+  const s = (id, kind, free, overnightParking = 'yes') =>
+    ({ id, kind, free, overnightParking, cellService: 'yes', estimatedBortle: 3, distanceMi: 1 });
+  const all = [s('camp', 'campground', true), s('lot', 'parking_lot', null), s('park', 'state_park_reference', false), s('camp2', 'campground', null, 'unknown')];
+
+  assert.deepEqual(filterSpots(all, { kinds: ['campground', 'parking_lot'] }).spots.map((x) => x.id), ['camp', 'lot', 'camp2']);
+  assert.deepEqual(filterSpots(all, { free: true }).spots.map((x) => x.id), ['camp']);
+  // hiddenUnknown counts only the Spots that pass the kind filter.
+  const parking = filterSpots(all, { kinds: ['campground'], overnightParking: true });
+  assert.deepEqual(parking.spots.map((x) => x.id), ['camp']);
+  assert.deepEqual(parking.hiddenUnknown, { overnightParking: 1, cellService: 0 });
+});
+
 test('cameraSettings formats like the contract example', () => {
   assert.equal(
     cameraSettings({ camera_model: 'Sony A7 III', focal_length_mm: '20.0', aperture: '1.8', shutter_seconds: '15.000000', iso: 3200 }),
@@ -123,4 +136,20 @@ test('spot details preserve catalogue evidence alongside member hazards and dire
   assert.deepEqual(detail.evidence, evidence);
   assert.equal(toDetail({ ...spot, parking_notes: 'Use the east lot' },
     { reviews: [], fieldUpdates: [], heroPhoto: null }).parkingNote, 'Use the east lot');
+});
+
+// Protects: lists stay light (one reference photo, no catalogue facts) while Spot detail gets everything the catalogue knows.
+// Fails when GET /spots starts carrying notes, links and every photo for thousands of Spots, or detail loses them.
+test('lists carry a light catalogue evidence; detail carries all of it', () => {
+  const photo = (n) => ({ url: `https://x/${n}.jpg`, caption: `Photo ${n}`, credit: 'NPS', kind: 'operator_photo' });
+  const evidence = {
+    report: 'unknown', carriers: ['Verizon'], nearbyTests: 0, parkingScope: null, parkingSource: null,
+    referencePhotos: [photo(1), photo(2), photo(3)], networks: { Verizon: ['5G'] }, agency: 'NPS', notes: 'Paved lot.',
+  };
+  const listed = toSummary({ ...row, catalogue_evidence: evidence }).evidence;
+  assert.deepEqual(listed.referencePhotos, [photo(1)]);
+  assert.equal(listed.agency, undefined);
+  assert.equal(listed.notes, undefined);
+  const detail = toDetail({ ...row, catalogue_evidence: evidence }, { reviews: [], fieldUpdates: [], heroPhoto: null }).evidence;
+  assert.deepEqual(detail, evidence);
 });

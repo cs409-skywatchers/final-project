@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
-import { deleteAccount, deleteReview, deleteSpot } from '../src/deletion.js';
+import { deleteAccount, deleteFieldUpdate, deletePhoto, deleteReview, deleteSpot } from '../src/deletion.js';
 import { ApiError } from '../src/errors.js';
 import { toDetail } from '../src/spots/format.js';
 
@@ -145,4 +145,20 @@ test('toDetail reports who added a Spot, and null for catalogue Spots', () => {
     const none = { reviews: [], fieldUpdates: [], heroPhoto: null };
     assert.deepEqual(toDetail(row, { ...none, addedBy: { id: ME, username: 'me', extra: 1 } }).addedBy, { id: ME, username: 'me' });
     assert.equal(toDetail(row, none).addedBy, null);
+});
+
+// Protects: a Member deletes only their own photos and field updates, and a deleted photo's file goes too.
+test('deletePhoto and deleteFieldUpdate remove only the caller\'s own post on that Spot', async () => {
+    const db = world();
+    db.tables.status_updates.push({ id: 'f1', spot_id: 's-catalogue', user_id: ME }, { id: 'f2', spot_id: 's-catalogue', user_id: OTHER });
+
+    await rejectsWith(deletePhoto(db, 's-catalogue', 'p3', ME), 404, 'not_found'); // someone else's
+    await rejectsWith(deletePhoto(db, 's-mine', 'p2', ME), 404, 'not_found'); // wrong Spot
+    await deletePhoto(db, 's-catalogue', 'p2', ME);
+    assert.deepEqual(db.tables.photos.map((p) => p.id), ['p1', 'p3']);
+    assert.deepEqual(db.removed, ['spots/s-catalogue/p2.jpg']);
+
+    await rejectsWith(deleteFieldUpdate(db, 's-catalogue', 'f2', ME), 404, 'not_found');
+    await deleteFieldUpdate(db, 's-catalogue', 'f1', ME);
+    assert.deepEqual(db.tables.status_updates.map((u) => u.id), ['f2']);
 });

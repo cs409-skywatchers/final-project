@@ -4,9 +4,10 @@ import { Router } from 'express';
 import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { NEAREST_MAX_MI, fieldsFrom, newSpotSchema, pickNearest, toInsertRow } from '../spots/create.js';
-import { filterSpots, toDetail, toSummary } from '../spots/format.js';
+import { NEAREST_MAX_MI, editSpotSchema, fieldsFrom, newSpotSchema, pickNearest, toInsertRow, toUpdateRow } from '../spots/create.js';
+import { SPOT_KINDS, filterSpots, toDetail, toSummary } from '../spots/format.js';
 import { findSpot } from '../spots/resolve.js';
+import { searchTerms, toMatch } from '../spots/search.js';
 import { deleteSpot } from '../deletion.js';
 
 export const spotsRouter = Router();
@@ -27,16 +28,30 @@ function numberParam(query, key, { required = false, min = -Infinity, max = Infi
   return n;
 }
 
+/** ?kind=campground,parking_lot -> a list of kinds; null when omitted; 400 for a kind that isn't one. */
+function kindsParam(query) {
+  const raw = query.kind;
+  if (raw === undefined || raw === '') return null;
+  const kinds = String(raw).split(',');
+  const bad = kinds.find((k) => !SPOT_KINDS.includes(k));
+  if (bad) {
+    const message = `kind must be one or more of ${SPOT_KINDS.join(', ')}, separated by commas.`;
+    throw new ApiError(400, 'bad_request', message, { kind: message });
+  }
+  return kinds;
+}
+
 const originOf = (query) => ({
   lat: numberParam(query, 'lat', { required: true, min: -90, max: 90 }),
   lng: numberParam(query, 'lng', { required: true, min: -180, max: 180 }),
 });
 
-// GET /spots?lat&lng[&maxDistanceMi][&maxBortle][&overnightParking=yes][&cellService=yes][&saved=true]
+// GET /spots?lat&lng[&maxDistanceMi][&maxBortle][&kind=a,b][&free=true][&overnightParking=yes][&cellService=yes][&saved=true]
 spotsRouter.get('/', async (req, res) => {
   const { lat, lng } = originOf(req.query);
   const maxDistanceMi = numberParam(req.query, 'maxDistanceMi', { min: 0 });
   const maxBortle = numberParam(req.query, 'maxBortle', { min: 1, max: 9 });
+  const kinds = kindsParam(req.query);
 
   let savedIds = null;
   if (req.query.saved === 'true') {
@@ -58,8 +73,22 @@ spotsRouter.get('/', async (req, res) => {
       filterSpots((savedIds ? data.filter((row) => savedIds.has(row.id)) : data).map(toSummary), {
         overnightParking: req.query.overnightParking === 'yes',
         cellService: req.query.cellService === 'yes',
+        kinds,
+        free: req.query.free === 'true',
       })
   );
+});
+
+// GET /spots/search?q&lat&lng -> { spots: SpotMatch[] }: up to 8 spots whose name (or park) has every word typed.
+// Registered before /:id so "search" is not read as a spot id.
+spotsRouter.get('/search', async (req, res) => {
+  const { phrase, words } = searchTerms(req.query.q);
+  const { lat, lng } = originOf(req.query);
+  const { data, error } = await supabase.rpc('find_spots', {
+    words, phrase, center_lat: lat, center_lng: lng, max_results: 8,
+  });
+  if (error) throw error;
+  res.json({ spots: data.map(toMatch) });
 });
 
 // GET /spots/:id?lat&lng. :id is a catalogue id ("atlas:10000167") or a uuid.
@@ -78,13 +107,13 @@ spotsRouter.get('/:id', async (req, res) => {
   const [reviews, fieldUpdates, heroPhoto, creator] = await Promise.all([
     supabase
       .from('reviews')
-      .select('id, rating_access, rating_darkness, rating_safety, body, camera_settings, created_at, updated_at, users(id, username)')
+      .select('id, rating_access, rating_darkness, rating_safety, body, camera_settings, visited_on, created_at, updated_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(4),
     supabase
       .from('status_updates')
-      .select('id, kind, message, created_at, users(id, username)')
+      .select('id, kind, message, created_at, updated_at, users(id, username)')
       .eq('spot_id', row.id)
       .order('created_at', { ascending: false })
       .limit(3),
@@ -110,6 +139,31 @@ spotsRouter.get('/:id', async (req, res) => {
 spotsRouter.delete('/:id', requireAuth, async (req, res) => {
   const spot = await findSpot(req.params.id);
   await deleteSpot(supabase, spot.id, req.userId);
+  res.status(204).end();
+});
+
+// PATCH /spots/:id -> 204. The Member who added the Spot changes its details; only the fields sent change.
+// 403 for catalogue Spots and other Members' Spots.
+spotsRouter.patch('/:id', requireAuth, async (req, res) => {
+  const raw = req.body ?? {};
+  const parsed = editSpotSchema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ApiError(422, 'invalid_field', 'Check the highlighted fields.', fieldsFrom(parsed.error));
+  }
+  const spot = await findSpot(req.params.id);
+  const changes = toUpdateRow(parsed.data, raw);
+  if (!Object.keys(changes).length) {
+    throw new ApiError(400, 'bad_request', 'Send at least one field to change.');
+  }
+  // Matching created_by in the update itself means a Spot changing hands in between can't be edited.
+  const { data, error } = await supabase
+    .from('spots')
+    .update(changes)
+    .eq('id', spot.id)
+    .eq('created_by', req.userId)
+    .select('id');
+  if (error) throw error;
+  if (!data.length) throw new ApiError(403, 'forbidden', 'Only the member who added this Spot can edit it.');
   res.status(204).end();
 });
 
