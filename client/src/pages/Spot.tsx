@@ -132,6 +132,8 @@ export default function Spot() {
     ['Nearest town', ev?.nearestTown && `${ev.nearestTown.name}, about ${ev.nearestTown.mi} mi away`],
     ['Added by', added],
   ] as Row[]).filter((row): row is [string, string] => !!row[1])
+  // The catalogue import stores the operator's notes as the description too; show them once.
+  const ownWords = spot.description && spot.description !== ev?.notes ? spot.description : null
   const links = [['Official page', browsable(ev?.operatorPage)], ['Catalogue record', browsable(ev?.source)]].filter((l): l is [string, string] => !!l[1])
 
   const ground = ([
@@ -233,10 +235,10 @@ export default function Spot() {
               </ul>
             </section>
 
-            {(about.length > 0 || ev?.notes || spot.description || links.length > 0) && (
+            {(about.length > 0 || ev?.notes || ownWords || links.length > 0) && (
               <section>
                 <h3>About this spot</h3>
-                {spot.description && <p className="about-notes">{spot.description}</p>}
+                {ownWords && <p className="about-notes">{ownWords}</p>}
                 {about.length > 0 && <dl className="dl">{about.map(([k, v]) => <div key={k} className="dl-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
                 {ev?.notes && <p className="about-notes">{ev.notes}</p>}
                 {links.length > 0 && (
