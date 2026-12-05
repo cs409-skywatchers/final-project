@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { listPhotos, type SpotSummary } from '../api'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import NightArt from './NightArt'
+import SoftImage from './SoftImage'
 import { Close } from './Icons'
 
 /** The map's small card for the selected pin: a popup on desktop, a bottom card on a phone. */
@@ -36,9 +37,9 @@ export default function SpotPeek({ spot, onClose }: { spot: SpotSummary; onClose
               <CampgroundPreview key={spot.id} spot={spot} preferred={daytimeUpload && {
                 url: daytimeUpload.url, caption: daytimeUpload.caption, credit: 'Community photo',
               }} />
-              {photos.filter(p => p.kind === 'night').map(p => <img key={p.url} src={p.url} alt={p.caption} title={p.caption} />)}
+              {photos.filter(p => p.kind === 'night').map(p => <SoftImage key={p.url} tone="night" src={p.url} alt={p.caption} title={p.caption} />)}
             </>
-          ) : photos.length ? photos.map(p => <img key={p.kind} src={p.url} alt={p.caption || p.kind + ' reference photo'} title={p.caption} />) : <NightArt seed={spot.id} />}
+          ) : photos.length ? photos.map(p => <SoftImage key={p.url} tone={p.kind === 'night' ? 'night' : 'day'} src={p.url} alt={p.caption || p.kind + ' reference photo'} title={p.caption} />) : <NightArt seed={spot.id} />}
         </span>
         <span className="peek-body">
           <span className="peek-title">

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
-import { ApiError, createFieldUpdate, deleteAccount, getToken, login, signup, type FieldUpdateKind } from '../api'
+import { ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, login, signup, type FieldUpdateKind } from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
@@ -102,8 +102,11 @@ function Signup({ switchTo, reason }: { switchTo: () => void; reason: string | n
 
 const MAX_UPDATE = 280
 
-/** Opens over the Spot page (`?modal=update`); the post shows in its Field updates at once. */
-function FieldUpdateForm() {
+/**
+ * Opens over the Spot page (`?modal=update`); the post shows in its Field updates at once.
+ * With `&edit=<id>` it rewrites the Member's own update instead.
+ */
+function FieldUpdateForm({ editing }: { editing: string | null }) {
   const id = useMatch('/spots/:id')?.params.id
   const spotId = id
   const { spot } = useSpotDetail(spotId)
@@ -113,6 +116,15 @@ function FieldUpdateForm() {
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [loaded, setLoaded] = useState(!editing)
+  useEffect(() => {
+    if (!editing || !spotId) return
+    listFieldUpdates(spotId).then((all) => {
+      const u = all.find((x) => x.id === editing)
+      if (u) { setKind(u.kind); setText(u.text) } else setError('That field update is gone.')
+      setLoaded(true)
+    }, () => { setError('Could not load the update. Try again.'); setLoaded(true) })
+  }, [editing, spotId])
   // A Guest who opens ?modal=update directly logs in first, then returns to it.
   const guest = !getToken()
   useEffect(() => {
@@ -123,14 +135,16 @@ function FieldUpdateForm() {
     if (!kind || !text.trim() || !spotId) return setError('Pick what changed and describe it.')
     setBusy(true); setError(null)
     try {
-      await createFieldUpdate(spotId, { kind, text: text.trim() })
-      refresh(); closeModal(); notify('Field update posted')
+      if (editing) await editFieldUpdate(spotId, editing, { kind, text: text.trim() })
+      else await createFieldUpdate(spotId, { kind, text: text.trim() })
+      refresh(); closeModal(); notify(editing ? 'Field update saved' : 'Field update posted')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
       setBusy(false)
     }
   }
   if (guest) return null
+  if (!loaded) return <p>Loading…</p>
   return (
     <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
       <div className="update-spot">
@@ -154,7 +168,7 @@ function FieldUpdateForm() {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="dialog-foot">
         <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
-        <button className="btn btn-primary" disabled={busy}>Post update</button>
+        <button className="btn btn-primary" disabled={busy}>{editing ? 'Save update' : 'Post update'}</button>
       </div>
     </form>
   )
@@ -214,7 +228,9 @@ export default function Modals() {
   }
   if (modal === 'update') {
     return (
-      <Dialog title="Post a field update" onClose={closeModal}><FieldUpdateForm /></Dialog>
+      <Dialog title={params.get('edit') ? 'Edit your field update' : 'Post a field update'} onClose={closeModal}>
+        <FieldUpdateForm key={params.get('edit')} editing={params.get('edit')} />
+      </Dialog>
     )
   }
   if (modal === 'delete-account') {

@@ -67,7 +67,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (pending && !params.get('modal')) { setPending(null); pending() }
   }, [pending, params])
-  const closeModal = useCallback(() => { setGate(null); setModal(null) }, [setModal])
+  // "edit" names the post an edit dialog opened on; it closes with the dialog.
+  const closeModal = useCallback(() => { setGate(null); patch({ modal: null, edit: null }) }, [patch])
 
   const setSavedState = (id: string, on: boolean) =>
     setSaved((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n })

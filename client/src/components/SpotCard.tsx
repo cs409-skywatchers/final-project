@@ -6,11 +6,12 @@ import { useSession } from '../state/session'
 import NightArt from './NightArt'
 import { Heart, Star } from './Icons'
 
-export default function SpotCard({ spot, onHover }: { spot: SpotSummary; onHover?: (id: string | null) => void }) {
+/** `index` is the card's place in its page of the list; cards rise in one after another by it. */
+export default function SpotCard({ spot, onHover, highlighted, index = 0 }: { spot: SpotSummary; onHover?: (id: string | null) => void; highlighted?: boolean; index?: number }) {
   const { saved, toggleSave } = useSession()
   const isSaved = saved.has(spot.id)
   return (
-    <li className="card" onMouseEnter={() => onHover?.(spot.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(spot.id)} onBlur={() => onHover?.(null)}>
+    <li data-spot-id={spot.id} className={highlighted ? 'card is-hover' : 'card'} style={{ '--i': Math.min(index, 8) } as React.CSSProperties} onMouseEnter={() => onHover?.(spot.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(spot.id)} onBlur={() => onHover?.(null)}>
       <Link className="card-link" to={spotPath(spot.id)}>
         <span className="card-media">
           {spot.kind === 'campground' ? <CampgroundPreview key={spot.id} spot={spot} /> : <NightArt seed={spot.id} />}

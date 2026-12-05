@@ -53,14 +53,41 @@ export interface Rating {
   safety: number
 }
 
-/** What Browse needs for a card or a pin. */
+/** How a booking works at a catalogue site. */
+export type Booking = 'reservable' | 'first-come' | 'partly' | 'seasonal'
+
+/**
+ * What the source catalogue knows about a site. Lists (GET /spots) carry the first six fields and at most one
+ * reference photo; GET /spots/:id carries everything. Fields after referencePhotos are absent on rows imported
+ * before they existed, so treat a missing one as unknown.
+ */
 export interface CatalogueEvidence {
   report: string
   carriers: string[]
   nearbyTests: number
   parkingScope: string | null
   parkingSource: string | null
+  /** Operator photos, daytime first (up to four), then night references. */
   referencePhotos: { url: string; caption: string; credit: string; kind: string }[]
+  /** Carrier -> networks predicted outdoors (FCC), e.g. { Verizon: ['4G LTE', '5G'] }. */
+  networks?: Record<string, string[]>
+  /** The operator's own words on cell signal, e.g. "Yes - year round". */
+  cellNote?: string | null
+  /** Managing agency code: FS, NPS, USACE, BLM, BOR, FWS, … */
+  agency?: string | null
+  recreationArea?: string | null
+  operatorPage?: string | null
+  booking?: Booking | null
+  nearestTown?: { name: string; mi: number } | null
+  /** Modelled zenith sky brightness in mag/arcsec²; higher is darker. */
+  skyBrightness?: number | null
+  /** NPS lots: true when the lot is open around the clock. */
+  open24h?: boolean | null
+  parkingCapacity?: number | null
+  /** The operator's description (NPS lots). */
+  notes?: string | null
+  /** The catalogue page the record came from. */
+  source?: string | null
 }
 
 export interface SpotSummary {
@@ -95,6 +122,8 @@ export interface Review {
   text: string
   /** Night photo settings, e.g. "Sony A7 III · 20mm · f/1.8 · 15s · ISO 3200"; null when none. */
   cameraSettings: string | null
+  /** The night of the visit, "YYYY-MM-DD"; null when the Member did not say. */
+  visitedOn: string | null
   createdAt: string
   updatedAt: string | null
 }
@@ -106,6 +135,8 @@ export interface FieldUpdate {
   text: string
   author: { id: string; username: string }
   createdAt: string
+  /** null until the author edits it. */
+  updatedAt: string | null
 }
 
 export interface SpotDetail extends SpotSummary {
@@ -114,6 +145,12 @@ export interface SpotDetail extends SpotSummary {
   terrain: string | null
   horizon: string | null
   parkingNote: string | null
+  /** Gate or lot hours, e.g. "Closes at 10:00 PM · opens at 6:00 AM". null = unknown. */
+  accessHours: string | null
+  /** What the spot is like, from the Member who added it. null for catalogue Spots and when not given. */
+  description: string | null
+  /** How many cars fit: the Member's count, else the catalogue's. null = unknown. */
+  parkingCapacity: number | null
   hazards: Hazard[] | null
   viewingDirections: Direction[] | null
   rating: Rating | null
@@ -139,6 +176,11 @@ export interface Photo {
   spotId: string
   kind: 'night' | 'daytime'
   cameraSettings: string | null
+  caption: string | null
+  /** The lens, e.g. "Sigma 14mm F1.8 DG HSM | Art". */
+  lens: string | null
+  /** When the camera says it was taken (its own clock); null when unknown. */
+  takenAt: string | null
   author: { id: string; username: string }
   createdAt: string
   /** null when there is no file; the client then draws a placeholder. */
@@ -155,6 +197,10 @@ export interface ListSpotsQuery {
   maxDistanceMi?: number
   /** Omitted = any Bortle. Keeps Spots with Estimated Bortle <= this. */
   maxBortle?: number
+  /** Comma-separated {@link SpotKind}s, e.g. "campground,parking_lot". Omitted = every kind. 400 for an unknown kind. */
+  kind?: string
+  /** true keeps only Spots whose entry is confirmed free (entrance_fee 0); unknown fees are dropped. */
+  free?: true
   /** "yes" keeps only Spots where the answer is yes (unknown and no are dropped). */
   overnightParking?: 'yes'
   cellService?: 'yes'
@@ -171,6 +217,23 @@ export interface ListSpotsResponse {
 }
 
 /** GET /spots/:id?lat&lng → SpotDetail (distanceMi measured from lat/lng; 404 for an unknown id). */
+
+/**
+ * GET /spots/search?q&lat&lng → { spots: SpotMatch[] }: up to 8 Spots whose name (or, for catalogue sites,
+ * recreation area) contains every word of q. Names starting with q first, then nearest. 400 unless q has 2 to 80 characters.
+ */
+export interface SpotMatch {
+  id: string
+  name: string
+  state: string
+  kind: SpotKind
+  lat: number
+  lng: number
+  distanceMi: number
+  /** The park or forest a catalogue site belongs to, e.g. "Buffalo National River". */
+  area: string | null
+}
+export interface SearchSpotsResponse { spots: SpotMatch[] }
 
 /** POST /auth/signup → 201 AuthResponse. 409 {email|username} taken; 422 password under 8 characters. */
 export interface SignupRequest { username: string; email: string; password: string }
@@ -197,20 +260,26 @@ export interface ReviewRequest {
   safety: number
   text: string
   cameraSettings?: string | null
+  /** "YYYY-MM-DD", not in the future. */
+  visitedOn?: string | null
 }
 /** PUT /spots/:id/reviews/mine → Review (edit the caller's own Review; 404 if none). */
 /** DELETE /spots/:id/reviews/mine → 204 (delete the caller's own Review; 404 if none). Its Photos stay. */
 
 /** GET /spots/:id/field-updates → FieldUpdate[] (newest first). */
 /** POST /spots/:id/field-updates → 201 FieldUpdate. */
+/** PATCH /spots/:id/field-updates/:updateId → FieldUpdate (the author's own; sets updatedAt). DELETE → 204. 404 if not theirs. */
 export interface FieldUpdateRequest { kind: FieldUpdateKind; text: string }
 
 /**
  * POST /spots/:id/photos → 201 Photo. multipart/form-data with `file` (an image), `kind`
- * ("night" | "daytime") and an optional `cameraSettings` text, e.g. "Sony A7 III · 20mm · f/1.8 · 15s · ISO 3200".
+ * ("night" | "daytime") and optional `cameraSettings` text, e.g. "Sony A7 III · 20mm · f/1.8 · 15s · ISO 3200",
+ * `caption` (at most 280 characters), `lens` (at most 120) and `takenAt` (an ISO date-time, from EXIF).
  * GET /spots/:id/photos → { night, daytime }, newest first.
  */
 export interface PhotosResponse { night: Photo[]; daytime: Photo[] }
+/** PATCH /spots/:id/photos/:photoId → Photo (the poster's own; only the fields sent change). DELETE → 204, file and all. */
+export interface PhotoEditRequest { caption?: string | null; lens?: string | null; kind?: Photo['kind']; cameraSettings?: string | null }
 
 /** POST /spots → 201 SpotSummary (distanceMi 0). A new Spot from a Member. */
 export interface NewSpotRequest {
@@ -222,7 +291,19 @@ export interface NewSpotRequest {
   terrain?: string | null
   horizon?: string | null
   parkingNote?: string | null
+  /** At most 120 characters. */
+  accessHours?: string | null
   gettingThere?: string | null
   hazards?: Hazard[] | null
   viewingDirections?: Direction[] | null
+  /** At most 2000 characters. */
+  description?: string | null
+  /** A whole number of cars, 0 to 10000. */
+  parkingCapacity?: number | null
 }
+
+/**
+ * PATCH /spots/:id → 204. The Member who added the Spot changes its details: any {@link NewSpotRequest} field
+ * except lat and lng, and only the fields sent change (null clears one). 403 for anyone else and for catalogue Spots.
+ */
+export type EditSpotRequest = Partial<Omit<NewSpotRequest, 'lat' | 'lng'>>

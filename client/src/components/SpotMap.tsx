@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { ImageOverlay, MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
 import { useTheme } from '../state/theme'
-import { Expand, Layers, List } from './Icons'
+import { Expand, Layers, List, ZoomIn, ZoomOut } from './Icons'
 import SpotPeek from './SpotPeek'
 import layers from '../../../skywindow-map/data/layers.json'
 
@@ -40,8 +40,14 @@ export interface SpotMapProps {
   pin?: [number, number] | null
   /** Called when a person pans or zooms the map (not when the start point moves it), with what it now shows. */
   onMove?: (bounds: Bounds) => void
-  /** The Spot whose pin is dark and in front: the card the pointer is on. */
+  /** The Spot whose pin lifts and comes to the front (or whose cluster lifts): the card the pointer is on. */
   highlightId?: string | null
+  /** Called with a Spot's id when the pointer enters its pin, and null when it leaves, so the list can light the card. */
+  onHover?: (id: string | null) => void
+  /** A Spot to bring into view (the card the pointer rests on): the map pans to it when it is off screen. Not a move by the person. */
+  reveal?: [number, number] | null
+  /** True while Browse is fetching Spots for the view: a slim bar runs along the top of the map. */
+  loading?: boolean
   /** Browse shows an expand button that hides the list. */
   expanded?: boolean
   onToggleExpand?: () => void
@@ -64,12 +70,12 @@ const BASEMAP = CARTO_KEY
 
 // One icon per look, so a hover does not rebuild every pin.
 const pinIcons = new Map<string, L.DivIcon>()
-const pinIcon = (s: SpotSummary, selected: boolean) => {
-  const key = `${s.estimatedBortle}${selected}`
+const pinIcon = (s: SpotSummary, selected: boolean, hover: boolean) => {
+  const key = `${s.estimatedBortle}${selected}${hover}`
   if (!pinIcons.has(key)) {
     pinIcons.set(key, L.divIcon({
       className: 'pin-wrap',
-      html: `<div class="pin${selected ? ' is-selected' : ''}">B${s.estimatedBortle}</div>`,
+      html: `<div class="pin${selected || hover ? ' is-selected' : ''}${hover ? ' is-hover' : ''}">B${s.estimatedBortle}</div>`,
       iconSize: [52, 28],
       iconAnchor: [26, 14],
     }))
@@ -77,18 +83,26 @@ const pinIcon = (s: SpotSummary, selected: boolean) => {
   return pinIcons.get(key)!
 }
 
+/** How long a pin or cluster that left the results takes to fade out (see .is-ghost). */
+const LEAVE_MS = 220
+
 const clusterIcon = (cluster: { getChildCount(): number }) =>
   L.divIcon({ className: 'pin-wrap', html: `<div class="cluster">${cluster.getChildCount()}</div>`, iconSize: [40, 40] })
 
-/** Puts the map on the start point, and reports moves a person makes (a move begun by setView is not one). */
-function Recenter({ center, zoom, onMove }: { center: [number, number]; zoom: number; onMove?: (bounds: Bounds) => void }) {
+/**
+ * Puts the map on the start point (flying there when it changes), and reports moves a person makes. A move the map
+ * makes itself is not one; it lasts until its moveend, or until the person grabs the map mid-flight.
+ */
+function Recenter({ center, zoom, onMove, reveal }: { center: [number, number]; zoom: number; onMove?: (bounds: Bounds) => void; reveal?: [number, number] | null }) {
   const map = useMap()
   const programmatic = useRef(false)
   const byPerson = useRef(false)
+  const placed = useRef(false)
   useMapEvents({
     movestart: () => { byPerson.current = !programmatic.current },
+    dragstart: () => { programmatic.current = false; byPerson.current = true },
     moveend: () => {
-      if (!byPerson.current) return
+      if (!byPerson.current) { programmatic.current = false; return }
       byPerson.current = false
       const b = map.getBounds()
       onMove?.({ south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() })
@@ -96,9 +110,28 @@ function Recenter({ center, zoom, onMove }: { center: [number, number]; zoom: nu
   })
   useEffect(() => {
     programmatic.current = true
-    map.setView(center, zoom, { animate: false }) // no animation, so its events all fire inside this call
-    programmatic.current = false
+    // A hidden tab runs no animation frames, so a flight there would stall until the tab shows; jump instead.
+    const still = !placed.current || document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    placed.current = true
+    if (still) {
+      map.setView(center, zoom, { animate: false }) // no animation, so its events all fire inside this call
+      programmatic.current = false
+    } else {
+      map.flyTo(center, zoom, { duration: 0.9 })
+    }
   }, [map, center[0], center[1], zoom]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A card the pointer rests on brings its pin into view, if it is off screen (or under the edge controls). The pan is the
+  // map's own move, so the list keeps what it shows. A pointer sweeping down the list does not drag the map along.
+  useEffect(() => {
+    if (!reveal) return
+    const timer = setTimeout(() => {
+      const target = L.latLng(reveal[0], nearestLongitude(reveal[1], map.getCenter().lng))
+      if (map.getBounds().pad(-0.12).contains(target)) return
+      programmatic.current = true
+      map.panTo(target, { animate: true, duration: 0.5 })
+    }, 250)
+    return () => clearTimeout(timer)
+  }, [map, reveal?.[0], reveal?.[1]]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
@@ -125,23 +158,105 @@ function PopupPeek({ spot, onSelect }: { spot: SpotSummary; onSelect?: (id: stri
   return <SpotPeek spot={spot} onClose={() => { map.closePopup(); onSelect?.(null) }} />
 }
 
+/**
+ * When the highlighted Spot's pin is folded into a cluster, lifts that cluster instead, so a hovered card always
+ * shows where it is. Re-checks after the clusters regroup on a zoom.
+ */
+/** The parts of Leaflet.markercluster's group LiftCluster uses (the package ships no types for Leaflet's namespace). */
+type ClusterGroup = L.FeatureGroup & { getVisibleParent(marker: L.Marker): L.Marker | null }
+
+function LiftCluster({ group, marker }: { group: ClusterGroup | null; marker: L.Marker | undefined }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!group || !marker) return
+    let lifted: Element | null = null
+    const lift = () => {
+      lifted?.classList.remove('is-hover')
+      const parent = group.getVisibleParent(marker)
+      lifted = parent && parent !== marker ? parent.getElement()?.querySelector('.cluster') ?? null : null
+      lifted?.classList.add('is-hover')
+    }
+    lift()
+    group.on('animationend', lift)
+    map.on('zoomend moveend', lift)
+    return () => {
+      lifted?.classList.remove('is-hover')
+      group.off('animationend', lift)
+      map.off('zoomend moveend', lift)
+    }
+  }, [map, group, marker])
+  return null
+}
+
 function Remeasure({ visible, expanded }: { visible: boolean; expanded?: boolean }) {
   const map = useMap()
   useEffect(() => { if (visible) map.invalidateSize() }, [map, visible, expanded])
   return null
 }
 
-export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin, onMove, highlightId, expanded, onToggleExpand }: SpotMapProps) {
+export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect, popup = true, controls = true, visible = true, onMapClick, pin, onMove, highlightId, onHover, reveal, loading, expanded, onToggleExpand }: SpotMapProps) {
   const { theme } = useTheme()
   const [longitude, setLongitude] = useState(center[1])
   const [layer, setLayer] = useState<'skyglow' | 'bortle'>('skyglow')
   const [skyglow, setSkyglow] = useState(true)
   const [map, setMap] = useState<L.Map | null>(null)
+  const [group, setGroup] = useState<ClusterGroup | null>(null)
+  // Each pin's Leaflet marker by Spot id, for LiftCluster. One stable ref callback per id, so a hover does not re-run 6,000 refs.
+  const markers = useRef(new Map<string, L.Marker>())
+  const refs = useRef(new Map<string, (m: L.Marker | null) => void>())
+  // When the results change, every pin or cluster that disappears from the map fades out where it stood, so Spots
+  // leave as smoothly as they arrive. Leaflet removes them after this commit; two frames later the clusters have settled.
+  useLayoutEffect(() => {
+    const pane = map?.getPane('markerPane')
+    if (!pane) return
+    const before = [...pane.children] as HTMLElement[]
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        for (const el of before) {
+          if (el.isConnected || el.classList.contains('is-ghost')) continue
+          const ghost = el.cloneNode(true) as HTMLElement
+          ghost.classList.add('is-ghost')
+          pane.appendChild(ghost)
+          setTimeout(() => ghost.remove(), LEAVE_MS)
+        }
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [map, spots])
+  // A pin's position must stay the same array between renders: react-leaflet calls setLatLng on any new one, and the
+  // cluster group answers a move by taking the pin out and putting it back (every pin, on every hover, replaying its
+  // grow-in animation). A new array is made only when the pin really moves to another copy of the world.
+  const positions = useRef(new Map<string, [number, number]>())
+  const positionOf = (s: SpotSummary) => {
+    const lng = nearestLongitude(s.lng, longitude)
+    const known = positions.current.get(s.id)
+    if (known && known[0] === s.lat && known[1] === lng) return known
+    const next: [number, number] = [s.lat, lng]
+    positions.current.set(s.id, next)
+    return next
+  }
+  // A pin grows in once, when it first appears. Its wrapper is kept when Leaflet swaps its look (hover, select), but the
+  // inner pin is replaced, which would replay the animation; marking the wrapper as settled stops that.
+  useEffect(() => {
+    const pane = map?.getPane('markerPane')
+    if (!pane) return
+    const settle = (e: AnimationEvent) => { if (e.animationName === 'pin-in') (e.target as HTMLElement).parentElement?.setAttribute('data-settled', '') }
+    pane.addEventListener('animationend', settle)
+    return () => pane.removeEventListener('animationend', settle)
+  }, [map])
+  const markerRef = (id: string) => {
+    let ref = refs.current.get(id)
+    if (!ref) {
+      ref = (m) => { if (m) markers.current.set(id, m); else markers.current.delete(id) }
+      refs.current.set(id, ref)
+    }
+    return ref
+  }
   return (
     <div className="map">
       <MapContainer ref={setMap} center={center} zoom={zoom} minZoom={4} zoomControl={false} scrollWheelZoom={controls || !!onMapClick}>
         <TrackLongitude onChange={setLongitude} />
-        <Recenter center={center} zoom={zoom} onMove={onMove} />
+        <Recenter center={center} zoom={zoom} onMove={onMove} reveal={reveal} />
         <Remeasure visible={visible} expanded={expanded} />
         <ClearOnMapClick onSelect={onSelect} />
         {onMapClick && <ZoomControl position="topright" />}
@@ -171,14 +286,15 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
             attribution="Estimated Bortle: David Lorenz / EOG VIIRS · ClearDarkSky" />
         })}
         {onMapClick ? spots.map((s) => <Marker key={s.id} position={[s.lat, nearestLongitude(s.lng, longitude)]} icon={dotIcon} interactive={false} />) : (
-        <MarkerClusterGroup chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={40}>
+        <MarkerClusterGroup ref={setGroup as never} chunkedLoading iconCreateFunction={clusterIcon} maxClusterRadius={40}>
           {spots.map((s) => (
             <Marker
               key={s.id}
-              position={[s.lat, nearestLongitude(s.lng, longitude)]}
-              icon={pinIcon(s, s.id === selectedId || s.id === highlightId)}
-              zIndexOffset={s.id === selectedId || s.id === highlightId ? 1000 : 0}
-              eventHandlers={{ click: () => onSelect?.(s.id) }}
+              ref={markerRef(s.id)}
+              position={positionOf(s)}
+              icon={pinIcon(s, s.id === selectedId, s.id === highlightId)}
+              zIndexOffset={s.id === highlightId ? 2000 : s.id === selectedId ? 1000 : 0}
+              eventHandlers={{ click: () => onSelect?.(s.id), mouseover: () => onHover?.(s.id), mouseout: () => onHover?.(null) }}
             >
               {popup && (
                 <Popup closeButton={false}>
@@ -189,7 +305,9 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
           ))}
         </MarkerClusterGroup>
         )}
+        {!onMapClick && highlightId && <LiftCluster group={group} marker={markers.current.get(highlightId)} />}
       </MapContainer>
+      {loading && <div className="map-loading" role="progressbar" aria-label="Loading spots" />}
       {controls && (
         <>
           <div className="map-ctl map-btns">
@@ -198,8 +316,8 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
                 {expanded ? <List size={18} /> : <Expand size={18} />}
               </button>
             )}
-            <button className="round-btn map-zoom" aria-label="Zoom in" onClick={() => map?.zoomIn()}>+</button>
-            <button className="round-btn map-zoom" aria-label="Zoom out" onClick={() => map?.zoomOut()}>−</button>
+            <button className="round-btn map-zoom" aria-label="Zoom in" onClick={() => map?.zoomIn()}><ZoomIn size={20} /></button>
+            <button className="round-btn map-zoom" aria-label="Zoom out" onClick={() => map?.zoomOut()}><ZoomOut size={20} /></button>
           </div>
           <button className="map-ctl skyglow-btn" aria-pressed={skyglow} onClick={() => setSkyglow((v) => !v)}>
             <Layers size={18} /> Light pollution <span className="switch" aria-hidden="true" />

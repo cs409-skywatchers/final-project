@@ -63,13 +63,58 @@ describe('Deleting', () => {
   it('keeps a Spot once another Member has posted on it, and says why', async () => {
     const spot = await addSpotAsMember()
     await reviewAsSomeoneElse(spot.id)
+    renderApp(`/spots/${encodeURIComponent(spot.id)}`)
+
+    expect(await screen.findByText(/Other members have posted here, so this spot stays on the map/)).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Delete this spot' })).toBeNull()
+  })
+
+  it('still lets the server refuse when someone else posted only a photo', async () => {
+    const spot = await addSpotAsMember()
+    const { login, setToken, uploadPhoto } = await import('../src/api')
+    setToken((await login({ email: 'other@example.com', password: 'x' })).token)
+    await uploadPhoto(spot.id, { file: new File(['x'], 'sky.jpg', { type: 'image/jpeg' }), kind: 'night', cameraSettings: '' })
+    await asMember()
     const { user } = renderApp(`/spots/${encodeURIComponent(spot.id)}`)
 
     await user.click(await screen.findByRole('button', { name: 'Delete this spot' }))
     await user.click(screen.getByRole('button', { name: 'Delete spot' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Other members have posted reviews, photos or field updates here')
+  })
 
-    expect(await screen.findByRole('alert')).toHaveTextContent("Other members have posted reviews, photos or field updates here")
-    expect(screen.getByRole('heading', { level: 1, name: 'Back pasture' })).toBeVisible()
+  // Protects: a Member can manage their own Review from the Spot page, without opening the edit form.
+  // Fails when the Edit and Delete actions disappear from the Member's own Review, or show on someone else's.
+  it('edits or deletes your own Review right on the Spot page', async () => {
+    await asMember()
+    const { createReview } = await import('../src/api')
+    await createReview('atlas:233496', STARS)
+    const { user } = renderApp(SPOT)
+
+    const own = (await screen.findByText('Dark.')).closest('li')!
+    expect(within(own).getByRole('link', { name: 'Edit your review' })).toHaveAttribute('href', `${SPOT}/review`)
+    expect(screen.getAllByRole('button', { name: 'Delete your review' })).toHaveLength(1)
+    await user.click(within(own).getByRole('button', { name: 'Delete your review' }))
+    await user.click(within(own).getByRole('button', { name: 'Delete review' }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Review deleted')
+    await waitFor(() => expect(screen.queryByText('Dark.')).toBeNull())
+    expect(screen.getByRole('button', { name: 'Write a review' })).toBeVisible()
+  })
+
+  it('credits a Spot to the Member who added it, and to "Former member" once they leave', async () => {
+    const spot = await addSpotAsMember()
+    const { deleteAccount } = await import('../src/api')
+    const first = renderApp(`/spots/${encodeURIComponent(spot.id)}`)
+    const about = (await screen.findByRole('heading', { name: 'About this spot' })).closest('section')!
+    expect(within(about).getByText('Added by').nextElementSibling).toHaveTextContent('You')
+    first.unmount()
+
+    await deleteAccount({ password: 'demo-password' })
+    const { setToken } = await import('../src/api')
+    setToken(null)
+    renderApp(`/spots/${encodeURIComponent(spot.id)}`)
+    const after = (await screen.findByRole('heading', { name: 'About this spot' })).closest('section')!
+    expect(within(after).getByText('Added by').nextElementSibling).toHaveTextContent('Former member')
   })
 
   it('offers no delete on catalogue Spots or on Spots other Members added', async () => {

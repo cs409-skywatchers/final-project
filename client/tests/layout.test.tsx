@@ -12,7 +12,7 @@ describe('Floating bars', () => {
     expect(screen.queryByRole('banner')).toBeNull()
     const bar = within(screen.getByRole('group', { name: 'Search and filters' }))
     expect(bar.getByRole('link', { name: 'skywindow' })).toBeVisible()
-    expect(bar.getByRole('textbox', { name: /Search a town/ })).toBeVisible()
+    expect(bar.getByRole('combobox', { name: /Search a town/ })).toBeVisible()
     expect(bar.getByRole('button', { name: 'Use my location' })).toBeVisible()
     expect(bar.getByRole('button', { name: 'Filters' })).toBeVisible()
     expect(accountPill().getByRole('button', { name: 'Add a spot' })).toBeVisible()
