@@ -252,6 +252,11 @@ export interface DeleteAccountRequest { password: string }
 /** GET /me/saved → { spotIds }. PUT /me/saved/:spotId and DELETE /me/saved/:spotId → 204, both idempotent. */
 export interface SavedResponse { spotIds: string[] }
 
+/** GET /me/spots → MySpot[] (the Spots the caller added, newest first; 401 without a token). */
+export interface MySpot { id: string; name: string; state: string | null; createdAt: string }
+/** GET /me/reviews → MyReview[] (the caller's Reviews, newest first): a Review plus the name of its Spot. */
+export interface MyReview extends Review { spotName: string }
+
 /** GET /spots/:id/reviews → Review[] (all, newest first). */
 /** POST /spots/:id/reviews → 201 Review; 409 if the Member already reviewed this Spot. */
 export interface ReviewRequest {

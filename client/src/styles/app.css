@@ -702,3 +702,14 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
 .multi-clear { padding: 6px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 13px; }
 /* A card the map scrolls to stops below the floating search bar, not under it. */
 .list-pane .card { scroll-margin-top: 96px; scroll-margin-bottom: 16px; }
+.profile { max-width: 760px; margin: 0 auto; padding: 84px 28px 56px; display: grid; gap: 32px; overflow-y: auto; }
+.profile header { display: flex; align-items: center; gap: 16px; }
+.profile header h1 { font-size: 28px; }
+.profile header p, .profile .muted { color: var(--muted); }
+.profile section { display: grid; gap: 12px; justify-items: start; }
+.profile h2 { font-size: 20px; font-weight: 700; }
+.profile-list { list-style: none; padding: 0; margin: 0; width: 100%; display: grid; }
+.profile-list li { display: grid; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.profile-list small { display: block; color: var(--muted); }
+.profile-list li p { margin-top: 4px; }
+.profile-list .confirm-delete { flex-basis: 100%; }

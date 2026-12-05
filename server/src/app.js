@@ -9,6 +9,7 @@ import {photosRouter} from './routes/photos.js';
 import {reviewsRouter} from './routes/reviews.js';
 import {savedRouter} from './routes/saved.js';
 import {fieldUpdatesRouter} from './routes/fieldUpdates.js';
+import { profileRouter } from './routes/profile.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/spots', fieldUpdatesRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/me', meRouter);
 app.use('/api/me/saved', savedRouter);
+app.use('/api/me', profileRouter);
 
 // Unknown routes and every thrown error answer in the contract's error shape.
 app.use('/api', () => {
