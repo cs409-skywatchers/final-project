@@ -674,11 +674,19 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
 .peek-img.with-photos > .campground-preview { flex: 1; }
 
 /* Deleting a Review, a Spot or the account */
-.danger-link { color: var(--warn); }
-.btn-danger { background: var(--warn); color: #fff; }
+/* Destructive actions (delete a post, a spot, the account) are red. */
+.danger-link { color: var(--danger); }
+.btn-danger { background: var(--danger); color: #fff; }
 .btn-danger:hover:not(:disabled) { filter: brightness(1.08); }
 .danger-zone { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-.confirm-delete { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--warn); border-radius: 12px; background: var(--warn-soft); }
+.confirm-delete { display: grid; gap: 12px; padding: 14px 16px; border: 1px solid var(--danger); border-radius: 12px; background: var(--danger-soft); }
+.delete-account .doom { padding: 12px 14px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+.delete-account h4 { font-size: 15px; margin-bottom: 6px; }
+.delete-account ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.delete-account li b { font-variant-numeric: tabular-nums; }
+.delete-account .keeps { color: var(--muted); }
+.delete-account .understand { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; cursor: pointer; }
+.delete-account .understand input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--danger); flex: none; }
 .confirm-delete p { margin: 0; }
 .confirm-actions { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
 

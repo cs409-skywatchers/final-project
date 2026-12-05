@@ -142,6 +142,13 @@ describe('Deleting', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Your profile' }))
     await user.click(await screen.findByRole('button', { name: 'Delete account' }))
     const dialog = await screen.findByRole('dialog')
+    // It says what goes, with this Member's counts, and what stays.
+    const lose = within(dialog).getByRole('list', { name: 'You will lose' })
+    expect(await within(lose).findByText('1 review')).toBeVisible()
+    expect(within(dialog).getByText(/The 1 spot you added stays on the map/)).toBeVisible()
+    // Nothing is deleted until they tick that they understand.
+    expect(within(dialog).getByRole('button', { name: 'Delete account' })).toBeDisabled()
+    await user.click(within(dialog).getByRole('checkbox', { name: /I understand/ }))
     await user.type(within(dialog).getByLabelText('Password'), 'wrong-password')
     await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
     expect(await within(dialog).findByText('That password is not right.')).toBeVisible()

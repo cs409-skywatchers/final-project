@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
-import { ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, login, signup, type FieldUpdateKind } from '../api'
+import {
+  ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, listMyFieldUpdates, listMyPhotos, listMyReviews, listMySpots,
+  login, signup, type FieldUpdateKind,
+} from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
@@ -219,14 +222,28 @@ function FieldUpdateForm({ editing }: { editing: string | null }) {
   )
 }
 
-/** `?modal=delete-account`: asks for the password again, then deletes the account and logs out. */
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * `?modal=delete-account`: says what the Member will lose (with their own counts) and what stays, then asks them to
+ * tick that they understand and enter their password again before it deletes the account and logs out.
+ */
 function DeleteAccount() {
-  const { member, closeModal, logout } = useSession()
+  const { member, saved, closeModal, logout } = useSession()
   const [error, setError] = useState<string | undefined>()
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [understood, setUnderstood] = useState(false)
+  const [counts, setCounts] = useState<{ reviews: number; photos: number; updates: number; spots: number } | null>(null)
   // After a deletion the modal leaves the URL a render later than the Member leaves the session.
   const [deleted, setDeleted] = useState(false)
+  useEffect(() => {
+    if (!member) return
+    Promise.all([listMyReviews(), listMyPhotos(), listMyFieldUpdates(), listMySpots()]).then(
+      ([r, p, u, s]) => setCounts({ reviews: r.length, photos: p.length, updates: u.length, spots: s.length }),
+      () => {}, // the general list below still says what goes
+    )
+  }, [member])
   if (deleted) return null
   if (!member) return <p>Log in to manage your account.</p>
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -246,15 +263,32 @@ function DeleteAccount() {
     }
   }
   return (
-    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
-      <h3>Delete {member.username}?</h3>
-      <p>This permanently deletes your account, reviews, photos, field updates and saved spots.
-        Spots you added stay on the map, credited to "Former member".</p>
+    <form onSubmit={submit} noValidate className="dialog-body delete-account" style={{ padding: 0 }}>
+      <h3>Delete your account?</h3>
+      <p className="doom" role="note">This permanently deletes {member.username} and can't be undone.</p>
+      <div>
+        <h4>You will lose</h4>
+        <ul aria-label="You will lose">
+          <li>{counts ? <b>{plural(counts.reviews, 'review')}</b> : 'Your reviews'} and their ratings</li>
+          <li>{counts ? <b>{plural(counts.photos, 'photo')}</b> : 'Your photos'} you posted</li>
+          <li>{counts ? <b>{plural(counts.updates, 'field update')}</b> : 'Your field updates'}</li>
+          <li><b>{plural(saved.size, 'saved spot')}</b> on your list</li>
+          <li>Your username, email and log in</li>
+        </ul>
+      </div>
+      <p className="keeps">
+        {counts?.spots ? `The ${plural(counts.spots, 'spot')} you added stay${counts.spots === 1 ? 's' : ''} on the map` : 'Spots you added stay on the map'},
+        credited to "Former member".
+      </p>
+      <label className="understand">
+        <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+        I understand my account and everything above will be deleted for good.
+      </label>
       {formError && <p className="form-error" role="alert">{formError}</p>}
-      <Field label="Password" name="password" type="password" placeholder="Enter your password to confirm" error={error} autoFocus />
+      <Field label="Password" name="password" type="password" placeholder="Enter your password to confirm" error={error} />
       <div className="dialog-foot">
         <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
-        <button className="btn btn-danger" disabled={busy}>Delete account</button>
+        <button className="btn btn-danger" disabled={busy || !understood}>Delete account</button>
       </div>
     </form>
   )
