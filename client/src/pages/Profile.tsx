@@ -243,6 +243,20 @@ export default function Profile() {
         <h2 id="my-account">Account</h2>
         <div className="profile-account-row">
           <div>
+            <b>Username</b>
+            <small>{member.username} · shows on your reviews, photos and field updates.</small>
+          </div>
+          <button type="button" className="btn btn-outline" onClick={() => patch({ modal: 'edit-username' })}>Change username</button>
+        </div>
+        <div className="profile-account-row">
+          <div>
+            <b>Password</b>
+            <small>You'll need your current password to set a new one.</small>
+          </div>
+          <button type="button" className="btn btn-outline" onClick={() => patch({ modal: 'change-password' })}>Change password</button>
+        </div>
+        <div className="profile-account-row">
+          <div>
             <b>Log out</b>
             <small>Your saved spots and posts stay for next time.</small>
           </div>

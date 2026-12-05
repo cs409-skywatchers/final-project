@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw'
-import type { AuthResponse, DeleteAccountRequest, LoginRequest, SignupRequest } from '../../api/contract'
+import type { AuthResponse, ChangePasswordRequest, DeleteAccountRequest, EditAccountRequest, LoginRequest, SignupRequest } from '../../api/contract'
 import { API_URL } from '../../api/config'
 import * as db from '../db'
 import { apiError } from '../util'
@@ -38,6 +38,36 @@ export const authHandlers = [
   http.get(`${API_URL}/me`, ({ request }) => {
     const m = db.memberFromRequest(request)
     return m ? HttpResponse.json({ id: m.id, username: m.username, email: m.email }) : apiError(401, 'unauthorized', 'Log in first.')
+  }),
+
+  http.patch(`${API_URL}/me`, async ({ request }) => {
+    const m = db.memberFromRequest(request)
+    if (!m) return apiError(401, 'unauthorized', 'Log in to continue.')
+    const username = String(((await request.json()) as EditAccountRequest).username ?? '').trim()
+    if (username.length < 3 || username.length > 30) return apiError(422, 'invalid_field', 'Check the highlighted fields.', { username: 'Use 3 to 30 characters.' })
+    const all = db.members.all()
+    if (all.some((x) => x.id !== m.id && x.username.toLowerCase() === username.toLowerCase())) {
+      return apiError(409, 'conflict', 'That username is taken.', { username: 'That username is taken.' })
+    }
+    db.members.save(all.map((x) => (x.id === m.id ? { ...x, username } : x)))
+    // The server joins the author's name on every read, so past posts show the new name; the mock stores a copy, so rename it.
+    const rename = <T extends { author: { id: string | null; username: string } }>(l: T[]) => l.map((p) => (p.author.id === m.id ? { ...p, author: { ...p.author, username } } : p))
+    db.reviews.save(rename(db.reviews.all())); db.updates.save(rename(db.updates.all())); db.photos.save(rename(db.photos.all()))
+    return HttpResponse.json({ id: m.id, username, email: m.email })
+  }),
+
+  // As with deleting, a Member the mock login made on the fly has no password, so any current password works for them.
+  http.put(`${API_URL}/me/password`, async ({ request }) => {
+    const m = db.memberFromRequest(request)
+    if (!m) return apiError(401, 'unauthorized', 'Log in to continue.')
+    const { currentPassword = '', newPassword = '' } = (await request.json()) as Partial<ChangePasswordRequest>
+    const bad = (fields: Record<string, string>) => apiError(422, 'invalid_field', 'Check the highlighted fields.', fields)
+    if (!currentPassword) return bad({ currentPassword: 'Enter your current password.' })
+    if (newPassword.length < 8) return bad({ newPassword: 'Use at least 8 characters.' })
+    if (newPassword === currentPassword) return bad({ newPassword: 'Pick a password different from your current one.' })
+    if (m.password && currentPassword !== m.password) return bad({ currentPassword: 'That password is not right.' })
+    db.members.save(db.members.all().map((x) => (x.id === m.id ? { ...x, password: newPassword } : x)))
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // Members the mock login created on the fly have no password; any non-empty one then works.

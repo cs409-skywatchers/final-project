@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 import {
-  ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, listMyFieldUpdates, listMyPhotos, listMyReviews, listMySpots,
+  ApiError, changePassword, createFieldUpdate, deleteAccount, editAccount, editFieldUpdate, getToken, listFieldUpdates, listMyFieldUpdates, listMyPhotos, listMyReviews, listMySpots,
   login, signup, type FieldUpdateKind,
 } from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
@@ -222,6 +222,107 @@ function FieldUpdateForm({ editing }: { editing: string | null }) {
   )
 }
 
+/** Fields the server rejected, by name, and a message for anything else. */
+function useAccountForm<F extends string>() {
+  const [errors, setErrors] = useState<Partial<Record<F, string>>>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async (call: () => Promise<void>) => {
+    setBusy(true); setErrors({}); setFormError(null)
+    try {
+      await call()
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields ?? {}).length) setErrors(err.fields as Partial<Record<F, string>>)
+      else setFormError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setBusy(false)
+    }
+  }
+  return { errors, setErrors, formError, busy, run }
+}
+
+/** `?modal=edit-username`: the name the Member shows as on reviews, photos and field updates. */
+function EditUsername() {
+  const { member, closeModal, updateMember, refresh, notify } = useSession()
+  const f = useAccountForm<'username'>()
+  if (!member) return <p>Log in to manage your account.</p>
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const username = String(new FormData(e.currentTarget).get('username') ?? '').trim()
+    if (username === member.username) return closeModal()
+    f.run(async () => {
+      updateMember(await editAccount({ username }))
+      refresh(); closeModal(); notify('Username changed')
+    })
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      <p>Your username shows on your reviews, photos and field updates, including the ones you already posted.</p>
+      {f.formError && <p className="form-error" role="alert">{f.formError}</p>}
+      <div>
+        <div className="field">
+          <label htmlFor="f-username">Username</label>
+          <input id="f-username" name="username" defaultValue={member.username} autoFocus autoComplete="username"
+            aria-invalid={!!f.errors.username} aria-describedby={f.errors.username ? 'e-username' : undefined} />
+        </div>
+        {f.errors.username && <p className="field-error" id="e-username">{f.errors.username}</p>}
+      </div>
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-primary" disabled={f.busy}>Save username</button>
+      </div>
+    </form>
+  )
+}
+
+/** `?modal=change-password`: the current password first, then the new one twice. */
+function ChangePassword() {
+  const { member, closeModal, notify } = useSession()
+  const f = useAccountForm<'currentPassword' | 'newPassword' | 'confirmPassword'>()
+  if (!member) return <p>Log in to manage your account.</p>
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const [currentPassword, newPassword, confirm] = ['currentPassword', 'newPassword', 'confirmPassword'].map((k) => String(d.get(k) ?? ''))
+    const errors: Partial<Record<'currentPassword' | 'newPassword' | 'confirmPassword', string>> = {}
+    if (!currentPassword) errors.currentPassword = 'Enter your current password.'
+    if (newPassword.length < 8) errors.newPassword = 'Use at least 8 characters.'
+    else if (newPassword === currentPassword) errors.newPassword = 'Pick a password different from your current one.'
+    if (!errors.newPassword && confirm !== newPassword) errors.confirmPassword = "The passwords don't match."
+    if (Object.keys(errors).length) return f.setErrors(errors)
+    f.run(async () => {
+      await changePassword({ currentPassword, newPassword })
+      closeModal(); notify('Password changed')
+    })
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      {f.formError && <p className="form-error" role="alert">{f.formError}</p>}
+      <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" placeholder="The password you log in with" error={f.errors.currentPassword} autoFocus />
+      <PasswordField label="New password" name="newPassword" autoComplete="new-password" placeholder="At least 8 characters" error={f.errors.newPassword} />
+      <PasswordField label="Confirm new password" name="confirmPassword" autoComplete="new-password" placeholder="Type the new password again" error={f.errors.confirmPassword} />
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-primary" disabled={f.busy}>Change password</button>
+      </div>
+    </form>
+  )
+}
+
+function PasswordField({ label, name, autoComplete, placeholder, error, autoFocus }: {
+  label: string; name: string; autoComplete: string; placeholder: string; error?: string; autoFocus?: boolean
+}) {
+  return (
+    <div>
+      <div className="field">
+        <label htmlFor={`f-${name}`}>{label}</label>
+        <input id={`f-${name}`} name={name} type="password" placeholder={placeholder} autoComplete={autoComplete} autoFocus={autoFocus}
+          aria-invalid={!!error} aria-describedby={error ? `e-${name}` : undefined} />
+      </div>
+      {error && <p className="field-error" id={`e-${name}`}>{error}</p>}
+    </div>
+  )
+}
+
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /**
@@ -320,6 +421,12 @@ export default function Modals() {
         <FieldUpdateForm key={params.get('edit')} editing={params.get('edit')} />
       </Dialog>
     )
+  }
+  if (modal === 'edit-username') {
+    return <Dialog title="Change username" onClose={closeModal}><EditUsername /></Dialog>
+  }
+  if (modal === 'change-password') {
+    return <Dialog title="Change password" onClose={closeModal}><ChangePassword /></Dialog>
   }
   if (modal === 'delete-account') {
     return <Dialog title="Delete account" onClose={closeModal}><DeleteAccount /></Dialog>

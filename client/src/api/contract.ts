@@ -247,6 +247,10 @@ export interface AuthResponse { token: string; member: Member }
  * Spots they added stay, with addedBy null. 422 {password} when the password is wrong.
  */
 export interface DeleteAccountRequest { password: string }
+/** PATCH /me → Member. 422 { username } for under 3 or over 30 characters; 409 { username } when another Member has it. */
+export interface EditAccountRequest { username: string }
+/** PUT /me/password → 204. 422 { currentPassword } when it is wrong; 422 { newPassword } under 8 characters or the same as the current one. */
+export interface ChangePasswordRequest { currentPassword: string; newPassword: string }
 /** DELETE /spots/:id → 204. 403 unless the caller added the Spot; 409 once another Member has posted there. */
 
 /** GET /me/saved → { spotIds }. PUT /me/saved/:spotId and DELETE /me/saved/:spotId → 204, both idempotent. */
