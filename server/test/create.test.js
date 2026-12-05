@@ -1,7 +1,7 @@
 // POST /spots request checking and row building (no database needed).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fieldsFrom, fromAnswer, newSpotSchema, pickNearest, toInsertRow } from '../src/spots/create.js';
+import { editSpotSchema, fieldsFrom, fromAnswer, newSpotSchema, pickNearest, toInsertRow, toUpdateRow } from '../src/spots/create.js';
 import { toSummary } from '../src/spots/format.js';
 
 // What client/src/pages/AddSpot.tsx sends.
@@ -78,4 +78,32 @@ test('toInsertRow and the 201 response', () => {
   assert.equal(summary.overnightParking, 'yes');
   assert.equal(summary.distanceMi, 0);
   assert.equal(summary.rating, null);
+});
+
+// Protects: the closing time a member gives for a gated spot is checked and stored in access_hours.
+test('accessHours is trimmed, capped at 120 characters and stored as access_hours', () => {
+  const base = { name: 'Gate', lat: 40, lng: -88, overnightParking: 'no', cellService: 'unknown' };
+  const ok = newSpotSchema.parse({ ...base, accessHours: '  Closes at 10:00 PM  ' });
+  assert.equal(toInsertRow(ok, 'u1', { state: 'IL', bortle: 4 }).access_hours, 'Closes at 10:00 PM');
+  assert.equal(newSpotSchema.parse(base).accessHours, null);
+  assert.equal(newSpotSchema.safeParse({ ...base, accessHours: 'x'.repeat(121) }).success, false);
+});
+
+test('description and parking capacity are checked and stored', () => {
+  const base = { name: 'Lot', lat: 40, lng: -88, overnightParking: 'yes', cellService: 'yes' };
+  const row = toInsertRow(newSpotSchema.parse({ ...base, description: ' Quiet lot. ', parkingCapacity: 12 }), 'u1', { state: 'IL', bortle: 4 });
+  assert.equal(row.description, 'Quiet lot.');
+  assert.equal(row.parking_capacity, 12);
+  assert.equal(toInsertRow(newSpotSchema.parse(base), 'u1', { state: 'IL', bortle: 4 }).parking_capacity, null);
+  for (const parkingCapacity of [-1, 2.5, '12']) assert.equal(newSpotSchema.safeParse({ ...base, parkingCapacity }).success, false);
+});
+
+// Protects: editing a Spot changes only the fields sent; a field sent empty is cleared, and the pin can't move.
+test('toUpdateRow maps only the fields the request sent to their columns', () => {
+  const raw = { name: ' New name ', terrain: '', overnightParking: 'unknown', hazards: ['flooding', 'flooding'], lat: 1 };
+  const body = editSpotSchema.parse(raw);
+  assert.deepEqual(toUpdateRow(body, raw), { name: 'New name', terrain: null, has_overnight_parking: null, hazards: ['flooding'] });
+  assert.deepEqual(toUpdateRow(editSpotSchema.parse({}), {}), {});
+  assert.equal(editSpotSchema.safeParse({ name: '  ' }).success, false);
+  assert.equal(editSpotSchema.safeParse({ cellService: null }).success, false);
 });

@@ -13,13 +13,39 @@ describe('Map area', () => {
     const before = names()
     await user.click(screen.getByRole('button', { name: 'Move the map' }))
 
-    expect(screen.getByText('3 spots in map area')).toBeVisible()
+    expect(screen.getByText('3 spots · distances from Champaign')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Darkest first · in this map area' })).toBeVisible()
     expect(names()).toEqual(before.slice(0, 3)) // Wilborn Creek, Forrest W. Bo Wood and Sullivan Marina are the ones in view
     expect(screen.getAllByRole('listitem')[1]).toHaveTextContent('44 mi away') // still measured from the start, as before
 
-    await user.type(screen.getByRole('textbox', { name: /Search a town/ }), '39.1, -88.2{Enter}')
+    await user.type(screen.getByRole('combobox', { name: /Search a town/ }), '39.1, -88.2{Enter}')
     expect(await screen.findByRole('heading', { name: /distances from 39\.10, -88\.20/ })).toBeVisible()
-    expect(screen.queryByText(/in map area/)).toBeNull()
+    expect(screen.queryByText(/in this map area/)).toBeNull()
+  })
+
+  // Protects: the map area loads Spots past the distance filter (as on Airbnb), with distances still from the start point.
+  // Fails when panning only filters what the start point loaded, or distances are measured from the map's center.
+  it('moving the map far from the start loads the Spots there', async () => {
+    const { user } = renderApp('/')
+    await screen.findByText('11 dark-sky spots') // within the default 100 mi of Champaign
+    await user.click(screen.getByRole('button', { name: 'Move the map to Lake Cumberland' }))
+    expect(await screen.findByText('6 spots · distances from Champaign')).toBeVisible()
+    expect(names().some((n) => n?.includes('Kendall Campground'))).toBe(true)
+    expect(screen.getByRole('button', { name: 'Pin Kendall Campground' })).toBeInTheDocument()
+    const kendall = screen.getAllByRole('listitem').find((c) => c.textContent?.includes('Kendall Campground'))!
+    expect(kendall).toHaveTextContent('280 mi away')
+  })
+
+  // Protects: hovering a pin lights its card. Fails when the list ignores the map's hover.
+  it('hovering a pin highlights its card', async () => {
+    const { user } = renderApp('/')
+    await screen.findByText('11 dark-sky spots')
+    const card = screen.getAllByRole('listitem')[1]
+    const pin = screen.getByRole('button', { name: 'Pin Forrest W. Bo Wood' })
+    await user.hover(pin)
+    expect(card).toHaveClass('is-hover')
+    await user.unhover(pin)
+    expect(card).not.toHaveClass('is-hover')
   })
 
   // Protects: hovering a card lights its pin and a pin click still opens the peek card. Fails when the highlight sticks or selection breaks.

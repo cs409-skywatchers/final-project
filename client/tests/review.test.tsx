@@ -17,7 +17,7 @@ describe('Reviews', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Rate accessibility, darkness and safety')
 
     await rate(first.user, 'Safety', 5)
-    await first.user.upload(screen.getByLabelText('Choose night photos'), new File(['sky'], 'sky.png', { type: 'image/png' }))
+    await first.user.upload(screen.getByLabelText('Choose photos'), new File(['sky'], 'sky.png', { type: 'image/png' }))
     await first.user.type(screen.getByLabelText('Camera model'), 'Sony A7 III')
     await first.user.type(screen.getByLabelText('ISO'), '3200')
     await first.user.click(screen.getByRole('button', { name: 'Post review' }))
@@ -27,7 +27,7 @@ describe('Reviews', () => {
     expect(reviews[0]).toHaveTextContent('Clear and dark.')
     expect(reviews[0]).toHaveTextContent('Sony A7 III · ISO 3200')
     expect(screen.getByRole('img', { name: 'Darkness 4.8 out of 5' })).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Edit your review' })).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Edit your review' })).toBeVisible()
 
     first.unmount()
     const reloaded = renderApp(SPOT)
@@ -46,7 +46,7 @@ describe('Reviews', () => {
     await rate(first.user, 'Darkness', 3)
     await rate(first.user, 'Safety', 3)
     await first.user.click(screen.getByRole('button', { name: 'Post review' }))
-    await first.user.click(await screen.findByRole('button', { name: 'Edit your review' }))
+    await first.user.click(await screen.findByRole('link', { name: 'Edit your review' }))
 
     expect(await screen.findByRole('heading', { name: 'Edit your review' })).toBeVisible()
     expect(screen.getAllByText('3 of 5')).toHaveLength(3)

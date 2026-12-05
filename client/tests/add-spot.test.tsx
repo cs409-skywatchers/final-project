@@ -38,6 +38,28 @@ describe('Add a spot', () => {
     expect(screen.getByText('Roadside pullout')).toBeVisible()
   })
 
+  // Protects: a spot whose gate or lot closes records when, and the spot page tells visitors.
+  // Fails when the closing time is not sent with the new spot, or the spot page drops it.
+  it('records when a gated spot closes and opens, and shows it on the spot page', async () => {
+    const { user } = renderApp('/add?step=1&modal=login')
+    await login(user)
+    await user.click(await screen.findByRole('button', { name: 'Drop a pin on the map' }))
+    await next(user)
+    expect(screen.queryByLabelText('Closes at')).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Closes at a set time/ }))
+    await user.type(screen.getByLabelText('Closes at'), '22:00')
+    await user.type(screen.getByLabelText(/Opens at/), '06:30')
+    await next(user); await next(user)
+    const summary = screen.getByText('Hours').nextElementSibling ?? screen.getByText('Hours').parentElement!
+    expect(summary).toHaveTextContent('Closes at 10:00 PM · opens at 6:30 AM')
+    await user.type(screen.getByLabelText('Spot name'), 'Gated overlook')
+    await user.click(screen.getByRole('button', { name: 'Publish spot' }))
+    await user.click(await screen.findByRole('link', { name: 'Open spot page' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Gated overlook' })).toBeVisible()
+    expect(screen.getByText('Closes at 10:00 PM · opens at 6:30 AM')).toBeVisible()
+    expect(screen.getByText(/^No overnight parking/)).toBeVisible()
+  })
+
   it('continue needs the required fields, and Back keeps what was entered', async () => {
     const { user } = renderApp('/add?step=1&modal=login')
     await login(user)

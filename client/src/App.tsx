@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import Layout from './components/Layout'
 import AddSpot from './pages/AddSpot'
 import Browse from './pages/Browse'
+import EditSpot from './pages/EditSpot'
 import Photos from './pages/Photos'
 import Placeholder from './pages/Placeholder'
 import Review from './pages/Review'
@@ -22,6 +23,7 @@ export default function App() {
               <Route path="spots/:id" element={<Spot />} />
               <Route path="spots/:id/photos" element={<Photos />} />
               <Route path="spots/:id/review" element={<Review />} />
+              <Route path="spots/:id/edit" element={<EditSpot />} />
               <Route path="add" element={<AddSpot />} />
               <Route path="*" element={<Placeholder title="Page not found" text="That page does not exist." />} />
             </Route>

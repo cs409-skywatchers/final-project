@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { SpotSummary } from '../api'
 import { aerialPhoto } from '../../../skywindow-map/skywindow_data/aerial-photo.mjs'
 import NightArt from './NightArt'
+import SoftImage from './SoftImage'
 
 type Photo = { url: string; caption: string; credit: string }
 
@@ -16,7 +17,7 @@ export default function CampgroundPreview({ spot, preferred }: { spot: SpotSumma
   const label = photo === aerial ? 'Aerial · USGS' : photo.credit
   return (
     <span className="campground-preview">
-      <img key={photo.url} src={photo.url} loading="lazy" decoding="async"
+      <SoftImage key={photo.url} tone={photo === aerial ? 'aerial' : 'day'} src={photo.url} loading="lazy"
         alt={photo.caption || spot.name} title={[photo.caption, photo.credit].filter(Boolean).join(' · ')}
         onError={() => setFailed(urls => [...urls, photo.url])} />
       {label && <small className="photo-credit">{label}</small>}

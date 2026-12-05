@@ -1,7 +1,8 @@
 import { HttpResponse } from 'msw'
-import type { Answer, SpotDetail, SpotSummary } from '../api/contract'
+import type { Answer, FieldUpdate, Review, SpotDetail, SpotSummary } from '../api/contract'
 import { COMMUNITY } from './data/community'
 import * as db from './db'
+import { listEvidence } from '../../../shared/catalogue.mjs'
 
 export const apiError = (status: number, code: string, message: string, fields?: Record<string, string>) =>
   HttpResponse.json({ error: { code, message, fields } }, { status })
@@ -45,11 +46,11 @@ function ratingsFor(id: string): { stars: [number, number, number]; count: numbe
   return { stars, count }
 }
 
-export function summarize(s: RawSpot, origin: { lat: number; lng: number }): SpotSummary {
+export function summarize(s: RawSpot, origin: { lat: number; lng: number }, full = false): SpotSummary {
   const { stars: [acc, dark, safe], count } = ratingsFor(s.id)
   return {
     id: s.id, name: s.name, lat: s.lat, lng: s.lng, state: s.state, kind: s.kind,
-    evidence: s.evidence,
+    evidence: full ? s.evidence : listEvidence(s.evidence),
     estimatedBortle: s.bortle, bortleBasis: s.bortleBasis,
     overnightParking: s.parking,
     cellService: s.cell,
@@ -59,16 +60,46 @@ export function summarize(s: RawSpot, origin: { lat: number; lng: number }): Spo
   }
 }
 
+const seedAuthor = (username: string) => ({ id: `author-${username.toLowerCase()}`, username })
+
+/** Every Review of a Spot, newest first: the Members' and the prototype's community ones. GET /reviews and the detail share it. */
+export function allReviews(id: string): Review[] {
+  const entry = COMMUNITY[id]
+  return [
+    ...db.reviews.all().filter((r) => r.spotId === id),
+    ...(entry?.reviews ?? []).map(([by, date, text, cameraSettings], i) => ({
+      id: `${id}:review:${i}`, spotId: id, author: seedAuthor(by), text, cameraSettings,
+      accessibility: entry.ratings[0], darkness: entry.ratings[1], safety: entry.ratings[2],
+      createdAt: new Date(date).toISOString(), updatedAt: null, visitedOn: null,
+    })),
+  ]
+}
+
+/** Every Field update of a Spot, newest first. */
+export function allUpdates(id: string): FieldUpdate[] {
+  const entry = COMMUNITY[id]
+  return [
+    ...db.updates.all().filter((u) => u.spotId === id),
+    ...(entry?.updates ?? []).map(([kind, text, hoursAgo, by], i) => ({
+      id: `${id}:update:${i}`, spotId: id, kind, text, author: seedAuthor(by),
+      createdAt: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), updatedAt: null,
+    })),
+  ]
+}
+
 export const detailBase = (s: RawSpot, origin: { lat: number; lng: number }): Omit<SpotDetail, 'reviews' | 'fieldUpdates'> => {
   const c = COMMUNITY[s.id]
   const mine = db.added.all().find((a) => a.id === s.id)
-  const summary = summarize(s, origin)
+  const summary = summarize(s, origin, true)
   return {
     ...summary,
     gettingThere: c?.gettingThere ?? mine?.gettingThere ?? null,
     terrain: c?.terrain ?? mine?.terrain ?? null,
     horizon: c?.horizon ?? mine?.horizon ?? null,
     parkingNote: mine?.parkingNote ?? s.evidence?.parkingScope ?? null,
+    accessHours: mine?.accessHours ?? null,
+    description: mine?.description ?? null,
+    parkingCapacity: mine?.parkingCapacity ?? s.evidence?.parkingCapacity ?? null,
     hazards: c?.hazards ?? mine?.hazards ?? null,
     viewingDirections: c?.viewingDirections ?? mine?.viewingDirections ?? null,
     rating: summary.rating ? { ...summary.rating, accessibility: avg(ratingsFor(s.id).stars[0]), darkness: avg(ratingsFor(s.id).stars[1]), safety: avg(ratingsFor(s.id).stars[2]) } : null,

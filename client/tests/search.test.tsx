@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderApp } from './render'
 
-const searchBox = () => screen.getByRole('textbox', { name: /Search a town/ })
+const searchBox = () => screen.getByRole('combobox', { name: /Search a town/ })
 const firstDistance = async () => (await screen.findAllByText(/ mi away/))[0].textContent
 
 afterEach(() => vi.unstubAllGlobals())
@@ -33,7 +33,7 @@ describe('Starting point', () => {
     vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
     const { user } = renderApp('/')
     const centre = () => screen.getByTestId('map').dataset.center
-    expect(centre()).toBe('40.1164,-88.2434')
+    await waitFor(() => expect(centre()).toBe('39.8,-89.6')) // location allowed, so it starts there
     await user.type(searchBox(), '39.1, -88.2{Enter}')
     await waitFor(() => expect(centre()).toBe('39.1,-88.2'))
     await user.clear(searchBox())
@@ -63,5 +63,19 @@ describe('Starting point', () => {
     getCurrentPosition.mockImplementationOnce((_ok, fail) => fail({ code: 1 }))
     await user.click(screen.getByRole('button', { name: 'Use my location' }))
     expect(await screen.findByRole('status')).toHaveTextContent(/Location is blocked/)
+  })
+
+  // Protects: Browse starts from the person's location when they allow it, and from Champaign when they do not.
+  // Fails when the app ignores the location on load, or loses the Champaign fallback after a refusal.
+  it('starts from my location when I allow it, and from Champaign when I refuse', async () => {
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (ok: PositionCallback) => ok({ coords: { latitude: 39.8, longitude: -89.6 } } as GeolocationPosition) } })
+    const allowed = renderApp('/')
+    expect(await screen.findByRole('heading', { name: 'Darkest first · distances from your location' })).toBeVisible()
+    allowed.unmount()
+
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: (_ok: PositionCallback, fail: PositionErrorCallback) => fail({ code: 1 } as GeolocationPositionError) } })
+    renderApp('/')
+    expect(await screen.findByText('11 dark-sky spots')).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Darkest first · distances from Champaign' })).toBeVisible()
   })
 })

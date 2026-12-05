@@ -29,7 +29,7 @@ export const updates = { all: () => read<FieldUpdate[]>(KEYS.updates, []), save:
 export const photos = { all: () => read<Photo[]>(KEYS.photos, []), save: (l: Photo[]) => write(KEYS.photos, l) }
 
 /** Spots Members added, with the ground details the trimmed Spot data has no room for. */
-export type AddedSpot = RawSpot & Pick<NewSpotRequest, 'gettingThere' | 'terrain' | 'horizon' | 'parkingNote' | 'hazards' | 'viewingDirections'>
+export type AddedSpot = RawSpot & Pick<NewSpotRequest, 'gettingThere' | 'terrain' | 'horizon' | 'parkingNote' | 'accessHours' | 'hazards' | 'viewingDirections' | 'description' | 'parkingCapacity'>
   & { /** The Member who added it; null once they delete their account. Older demo pins have none. */ createdBy?: string | null }
 export const added = { all: () => read<AddedSpot[]>(KEYS.added, []), save: (l: AddedSpot[]) => write(KEYS.added, l) }
 

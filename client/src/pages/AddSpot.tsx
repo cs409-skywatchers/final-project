@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { createSpot, listSpots, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
+import { createSpot, listSpots, uploadPhoto, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
 import { parseCoordinates } from '../api/geocode'
 import { ADD_REASON } from '../components/Bars'
 import { Check, Close, Locate, Upload } from '../components/Icons'
@@ -10,8 +10,8 @@ import { useParamUpdater } from '../lib/useParamUpdater'
 import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
 
-interface Opt { value: string; title: string; sub?: string; answer?: Answer }
-const PARKING: Opt[] = [
+export interface Opt { value: string; title: string; sub?: string; answer?: Answer }
+export const PARKING: Opt[] = [
   { value: 'open', title: 'Open 24-hour lot', sub: 'Paved or gravel lot that stays open overnight', answer: 'yes' },
   { value: 'roadside', title: 'Roadside pullout', sub: 'Overnight parking is permitted at this pullout', answer: 'yes' },
   { value: 'closes', title: 'Closes at a set time', sub: 'Gate or lot closes, such as at 10 pm', answer: 'no' },
@@ -20,29 +20,41 @@ const PARKING: Opt[] = [
 const CELL: Opt[] = [
   { value: 'none', title: 'No signal', answer: 'no' }, { value: 'weak', title: 'Weak', answer: 'yes' }, { value: 'good', title: 'Good', answer: 'yes' },
 ]
-const TERRAIN: Opt[] = [
+export const TERRAIN: Opt[] = [
   { value: 'grass', title: 'Flat grass', sub: 'Easy for tripods' },
   { value: 'gravel', title: 'Gravel or paved', sub: 'Level and firm' },
   { value: 'rocky', title: 'Rocky or uneven', sub: 'Watch your footing' },
   { value: 'sand', title: 'Sand', sub: 'Soft; bring tripod pads' },
 ]
-const DIRECTIONS = Object.keys(DIRECTION_LABEL) as Direction[]
-const HAZARDS = Object.keys(HAZARD_LABEL) as Hazard[]
-const label = (opts: Opt[], v: string | null) => opts.find((o) => o.value === v)?.title ?? null
+export const DIRECTIONS = Object.keys(DIRECTION_LABEL) as Direction[]
+export const HAZARDS = Object.keys(HAZARD_LABEL) as Hazard[]
+export const label = (opts: Opt[], v: string | null) => opts.find((o) => o.value === v)?.title ?? null
 
 const fmtCoords = (p: [number, number]) => `${Math.abs(p[0]).toFixed(4)}° ${p[0] >= 0 ? 'N' : 'S'}, ${Math.abs(p[1]).toFixed(4)}° ${p[1] >= 0 ? 'E' : 'W'}`
-const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
+/** "22:00" -> "10:00 PM". */
+export const clock = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number)
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+/** The hours a "Closes at a set time" spot keeps, e.g. "Closes at 10:00 PM · opens at 6:00 AM". */
+export const hoursText = (closes: string, opens: string) =>
+  [closes && `Closes at ${clock(closes)}`, opens && `${closes ? 'opens' : 'Opens'} at ${clock(opens)}`].filter(Boolean).join(' · ') || null
+export const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
-interface Photo { url: string; caption: string }
+interface Photo { url: string; caption: string; file: File }
+/** What the server stores; anything else (HEIC from an iPhone, GIF) is left out with a note. */
+const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp']
+/** "12" -> 12; "" -> null. */
+export const capacity = (text: string) => (text.trim() === '' ? null : Math.max(0, Math.round(Number(text))) || 0)
 
-function Choice({ legend, children }: { legend: string; children: ReactNode }) {
+export function Choice({ legend, children }: { legend: string; children: ReactNode }) {
   return <fieldset className="choice"><legend>{legend}</legend>{children}</fieldset>
 }
-function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+export function Field({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return <div className="field area"><label htmlFor={id}>{label}</label>{children}</div>
 }
 /** A row of buttons; `pressed` says which are on. Cards show a subtitle, chips do not. */
-function Options({ opts, pressed, onPick }: { opts: { value: string; title: string; sub?: string }[]; pressed: (v: string) => boolean; onPick: (v: string) => void }) {
+export function Options({ opts, pressed, onPick }: { opts: { value: string; title: string; sub?: string }[]; pressed: (v: string) => boolean; onPick: (v: string) => void }) {
   return (
     <div className={opts[0].sub ? 'opts cards' : 'opts'}>
       {opts.map((o) => (
@@ -70,6 +82,10 @@ function AddFlow({ again }: { again: () => void }) {
   const [typed, setTyped] = useState('')
   const [tips, setTips] = useState('')
   const [parking, setParking] = useState<string | null>(null)
+  const [closesAt, setClosesAt] = useState('')
+  const [cars, setCars] = useState('')
+  const [about, setAbout] = useState('')
+  const [opensAt, setOpensAt] = useState('')
   const [cell, setCell] = useState<string | null>(null)
   const [terrain, setTerrain] = useState<string | null>(null)
   const [directions, setDirections] = useState<Direction[]>([])
@@ -78,7 +94,7 @@ function AddFlow({ again }: { again: () => void }) {
   const [name, setName] = useState('')
   const [photos, setPhotos] = useState<Photo[]>([])
   const [listed, setListed] = useState<SpotSummary[]>([])
-  const [published, setPublished] = useState<{ spot: SpotSummary; photos: number } | null>(null)
+  const [published, setPublished] = useState<{ spot: SpotSummary; photos: number; failed: number } | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => { listSpots({ lat: origin.lat, lng: origin.lng }).then((r) => setListed(r.spots), () => {}) }, [origin])
@@ -101,8 +117,12 @@ function AddFlow({ again }: { again: () => void }) {
       () => notify('Location is blocked. Click the map or type coordinates instead.'),
     )
   }
-  const addFiles = (files: FileList | null) =>
-    setPhotos((l) => [...l, ...Array.from(files ?? []).filter((f) => f.type.startsWith('image/')).map((f) => ({ url: URL.createObjectURL(f), caption: f.name.replace(/\.[^.]+$/, '') }))])
+  const addFiles = (files: FileList | null) => {
+    const all = Array.from(files ?? []).filter((f) => f.type.startsWith('image/'))
+    const refused = all.filter((f) => !ACCEPTED.includes(f.type))
+    if (refused.length) notify(`${refused.map((f) => f.name).join(', ')} can't be posted. Use JPEG, PNG or WebP photos.`)
+    setPhotos((l) => [...l, ...all.filter((f) => ACCEPTED.includes(f.type)).map((file) => ({ file, url: URL.createObjectURL(file), caption: file.name.replace(/\.[^.]+$/, '') }))])
+  }
 
   const publish = async () => {
     if (!pin) return
@@ -113,10 +133,18 @@ function AddFlow({ again }: { again: () => void }) {
         overnightParking: PARKING.find((o) => o.value === parking)?.answer ?? 'unknown',
         cellService: CELL.find((o) => o.value === cell)?.answer ?? 'unknown',
         parkingNote: label(PARKING, parking), terrain: label(TERRAIN, terrain),
+        accessHours: parking === 'closes' ? hoursText(closesAt, opensAt) : null,
         gettingThere: [tips.trim(), other.trim()].filter(Boolean).join('\n\n') || null,
         hazards, viewingDirections: directions,
+        parkingCapacity: parking && parking !== 'none' ? capacity(cars) : null,
+        description: about.trim() || null,
       })
-      setPublished({ spot, photos: photos.length })
+      // The Spot is live once created; its daytime photos follow. One that fails does not undo the Spot.
+      let failed = 0
+      for (const p of photos) {
+        await uploadPhoto(spot.id, { file: p.file, kind: 'daytime', cameraSettings: '', caption: p.caption.trim() }).catch(() => { failed++ })
+      }
+      setPublished({ spot, photos: photos.length - failed, failed })
     } catch {
       notify('Could not publish the Spot. Try again.')
     } finally {
@@ -148,6 +176,11 @@ function AddFlow({ again }: { again: () => void }) {
               <span>{published.photos} daytime {published.photos === 1 ? 'photo' : 'photos'}</span>
             </span>
           </div>
+          {published.failed > 0 && (
+            <p className="form-error" role="alert">
+              {published.failed} {published.failed === 1 ? 'photo' : 'photos'} did not upload. Add {published.failed === 1 ? 'it' : 'them'} from the spot page.
+            </p>
+          )}
           <div className="done-actions">
             <Link className="btn btn-primary" to="/">View on map</Link>
             <Link className="btn btn-outline" to={spotPath(spot.id)}>Open spot page</Link>
@@ -160,6 +193,7 @@ function AddFlow({ again }: { again: () => void }) {
 
   const rows: [string, string | null][] = [
     ['Location', pin ? fmtCoords(pin) : null], ['Name', name.trim() || null], ['Parking', label(PARKING, parking)],
+    ...(parking === 'closes' ? [['Hours', hoursText(closesAt, opensAt)] as [string, string | null]] : []),
     ['Cell service', label(CELL, cell)], ['Terrain', label(TERRAIN, terrain)],
     ['Safety notes', hazards.length ? `${hazards.length} flagged` : null],
     ['Daytime photos', photos.length ? `${photos.length} added` : null],
@@ -199,6 +233,25 @@ function AddFlow({ again }: { again: () => void }) {
             </Field>
             <Choice legend="Overnight parking">
               <Options opts={PARKING} pressed={(v) => parking === v} onPick={(v) => setParking(parking === v ? null : v)} />
+              {parking && parking !== 'none' && (
+                <div className="field cars">
+                  <label htmlFor="cars">How many cars fit? <small>(optional)</small></label>
+                  <input id="cars" type="number" inputMode="numeric" min={0} max={10000} value={cars} onChange={(e) => setCars(e.target.value)} />
+                </div>
+              )}
+              {parking === 'closes' && (
+                <div className="hours">
+                  <div className="field">
+                    <label htmlFor="closes">Closes at</label>
+                    <input id="closes" type="time" value={closesAt} onChange={(e) => setClosesAt(e.target.value)} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="opens">Opens at <small>(optional)</small></label>
+                    <input id="opens" type="time" value={opensAt} onChange={(e) => setOpensAt(e.target.value)} />
+                  </div>
+                  <p className="hours-hint">So stargazers know when to be back at the car.</p>
+                </div>
+              )}
             </Choice>
             <Choice legend="Cell service on site">
               <Options opts={CELL} pressed={(v) => cell === v} onPick={(v) => setCell(cell === v ? null : v)} />
@@ -230,6 +283,9 @@ function AddFlow({ again }: { again: () => void }) {
               <p>Show the entrance, where to park and the path in, so people can find it after dark.</p>
               <Field id="nm" label="Spot name">
                 <input id="nm" placeholder="e.g. Sangamon River overlook" value={name} onChange={(e) => setName(e.target.value)} />
+              </Field>
+              <Field id="ab" label="Describe the spot (optional)">
+                <textarea id="ab" rows={2} maxLength={2000} placeholder="e.g. A quiet river bend with a wide view south." value={about} onChange={(e) => setAbout(e.target.value)} />
               </Field>
               <label className="dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files) }}>
                 <Upload size={26} />

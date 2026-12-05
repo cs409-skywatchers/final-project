@@ -22,12 +22,17 @@ export const Menu = (p: P) => <Icon {...p}><path d="M4 7h16M4 12h16M4 17h16" /><
 export const User = (p: P) => <Icon {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6" /></Icon>
 export const Close = (p: P) => <Icon {...p}><path d="m6 6 12 12M18 6 6 18" /></Icon>
 export const Back = (p: P) => <Icon {...p}><path d="m15 5-7 7 7 7" /></Icon>
+export const Forward = (p: P) => <Icon {...p}><path d="m9 5 7 7-7 7" /></Icon>
+export const Grid = (p: P) => <Icon {...p}><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></Icon>
 export const Share = (p: P) => <Icon {...p}><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8" /></Icon>
 export const Layers = (p: P) => <Icon {...p}><path d="m12 3 9 5-9 5-9-5 9-5ZM3 13l9 5 9-5" /></Icon>
 export const Signal = (p: P) => <Icon {...p}><path d="M4 20v-3M9 20v-7M14 20V9M19 20V4" /></Icon>
 export const MapIcon = (p: P) => <Icon {...p}><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14" /></Icon>
 export const List = (p: P) => <Icon {...p}><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></Icon>
 export const Plus = (p: P) => <Icon {...p}><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></Icon>
+/** The map's zoom glyphs, drawn so they sit in the centre of a round button (a text "+" sits on the font's baseline). */
+export const ZoomIn = (p: P) => <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>
+export const ZoomOut = (p: P) => <Icon {...p}><path d="M5 12h14" /></Icon>
 export const Heart = ({ filled, size = 24 }: P & { filled?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={filled ? 'icon heart is-filled' : 'icon heart'}>
     <path d="M12 20.5s-8-4.9-8-11A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8 2.5c0 6.1-8 11-8 11Z" />

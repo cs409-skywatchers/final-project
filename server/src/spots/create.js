@@ -36,6 +36,17 @@ export const newSpotSchema = z.object({
   terrain: note(500),
   horizon: note(500),
   parkingNote: note(500),
+  // When the gate or lot closes (and opens), e.g. "Closes at 10:00 PM · opens at 6:00 AM".
+  accessHours: note(120),
+  // What the spot is like, in the words of the member who added it.
+  description: note(2000),
+  parkingCapacity: z
+    .number({ error: 'Must be a whole number.' })
+    .int('Must be a whole number.')
+    .min(0, 'Must be 0 or more.')
+    .max(10000, 'Must be at most 10000.')
+    .nullish()
+    .transform((v) => v ?? null),
   gettingThere: note(2000),
   hazards: list(HAZARDS),
   viewingDirections: list(DIRECTIONS),
@@ -82,8 +93,45 @@ export function toInsertRow(body, userId, nearest, pinBortle = null) {
     terrain: body.terrain,
     horizon_notes: body.horizon,
     parking_notes: body.parkingNote,
+    access_hours: body.accessHours,
     access_tips: body.gettingThere,
     hazards: body.hazards,
     viewing_directions: body.viewingDirections,
+    description: body.description,
+    parking_capacity: body.parkingCapacity,
   };
+}
+
+/** Request field -> spots column, for the fields a member may change after publishing. */
+const EDITABLE = {
+  name: 'name',
+  overnightParking: 'has_overnight_parking',
+  cellService: 'has_cell_service',
+  terrain: 'terrain',
+  horizon: 'horizon_notes',
+  parkingNote: 'parking_notes',
+  accessHours: 'access_hours',
+  gettingThere: 'access_tips',
+  hazards: 'hazards',
+  viewingDirections: 'viewing_directions',
+  description: 'description',
+  parkingCapacity: 'parking_capacity',
+};
+
+/**
+ * PATCH /spots/:id: every field is optional, and only the fields sent change. A field sent as
+ * null or "" clears it. The pin stays where it is (moving it would change the Bortle estimate
+ * under other members' reviews).
+ */
+export const editSpotSchema = newSpotSchema.omit({ lat: true, lng: true }).partial();
+
+/** A checked PATCH body + the raw request body -> the columns to update (only the fields the request sent). */
+export function toUpdateRow(body, sent) {
+  const row = {};
+  for (const [field, column] of Object.entries(EDITABLE)) {
+    if (!Object.hasOwn(sent, field)) continue;
+    const value = body[field];
+    row[column] = field === 'overnightParking' || field === 'cellService' ? fromAnswer(value) : value;
+  }
+  return row;
 }

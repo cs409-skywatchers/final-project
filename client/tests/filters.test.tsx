@@ -42,4 +42,24 @@ describe('Filters panel', () => {
     fireEvent.mouseDown(screen.getByRole('heading', { level: 1 }))
     expect(screen.queryByRole('group', { name: 'Filters' })).toBeNull()
   })
+
+  // Protects: the filters the schema supports (spots.kind, entrance_fee) reach the server and narrow the list.
+  // Fails when a Type of spot or Free entry chip does nothing, or several kinds do not combine.
+  it('filters by type of spot and confirmed free entry', async () => {
+    const { user } = renderApp('/')
+    await screen.findByText('11 dark-sky spots') // 9 campgrounds and 2 parking lots within 100 mi
+    await openFilters(user)
+    const types = screen.getByRole('group', { name: 'Type of spot' })
+    await user.click(within(types).getByRole('button', { name: 'Parking lot' }))
+    expect(await screen.findByText('2 dark-sky spots')).toBeVisible()
+    await user.click(within(types).getByRole('button', { name: 'Campground' }))
+    expect(await screen.findByText('11 dark-sky spots')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Filters · 1' })).toBeVisible()
+    await user.click(within(types).getByRole('button', { name: 'Parking lot' }))
+    await user.click(within(types).getByRole('button', { name: 'Campground' }))
+    await user.click(screen.getByRole('button', { name: 'Free entry' }))
+    expect(await screen.findByText('0 dark-sky spots')).toBeVisible() // no fee confirmed free near Champaign
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Distance' }), 'any')
+    expect(await screen.findByText('333 dark-sky spots')).toBeVisible() // every Spot in the catalogue with a confirmed-free fee
+  })
 })

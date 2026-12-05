@@ -1,14 +1,19 @@
-import CampgroundPreview from '../components/CampgroundPreview'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ApiError, deleteSpot, getSpot, listReviews, type SpotDetail } from '../api'
+import {
+  ApiError, deleteFieldUpdate, deleteReview, deleteSpot, getSpot, listFieldUpdates, listPhotos, listReviews, type FieldUpdate, type PhotosResponse, type Review, type SpotDetail,
+} from '../api'
 import ConfirmDelete from '../components/ConfirmDelete'
+import Lightbox from '../components/Lightbox'
+import { photosOf } from '../lib/photos'
+import PhotoActions from '../components/PhotoActions'
 import NightArt from '../components/NightArt'
+import SoftImage from '../components/SoftImage'
 import SpotMap from '../components/SpotMap'
-import { Back, Heart, Share, Star } from '../components/Icons'
+import { Back, Grid, Heart, Share, Star, Upload } from '../components/Icons'
 import { useIsMobile } from '../lib/useIsMobile'
 import {
-  DIRECTION_LABEL, HAZARD_LABEL, KIND_LABEL, UPDATE_KIND_LABEL, monthYear, relativeTime, spotPath,
+  AGENCY_LABEL, BOOKING_LABEL, DIRECTION_LABEL, HAZARD_LABEL, KIND_LABEL, UPDATE_KIND_LABEL, dayText, monthYear, relativeTime, spotPath,
 } from '../lib/format'
 import { useOrigin } from '../state/origin'
 import { useSession } from '../state/session'
@@ -17,6 +22,9 @@ const REVIEW_REASON = 'Log in to write a review and upload photos.'
 const UPDATE_REASON = 'Log in to post a field update.'
 
 const feeText = (free: boolean | null, free_label = 'Free') => (free === true ? free_label : free === false ? 'Fee' : 'Fee unknown')
+const ANSWER_TEXT = { yes: 'Yes', no: 'No', unknown: 'Unknown' } as const
+/** Links the catalogue keeps that a person can open (not the NPS API it was read from). */
+const browsable = (url: string | null | undefined) => (url && /^https:\/\//.test(url) && !url.includes('developer.nps.gov') ? url : null)
 
 export default function Spot() {
   const id = useParams().id!
@@ -25,8 +33,15 @@ export default function Spot() {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
+  const [memberPhotos, setMemberPhotos] = useState<PhotosResponse | null>(null)
+  const [broken, setBroken] = useState<string[]>([])
+  const [viewing, setViewing] = useState<number | null>(null)
   const [error, setError] = useState<'missing' | 'failed' | null>(null)
   const [reviewed, setReviewed] = useState(false)
+  // The detail carries the latest few; "Show all" loads the rest.
+  const [allReviews, setAllReviews] = useState<Review[] | null>(null)
+  const [allUpdates, setAllUpdates] = useState<FieldUpdate[] | null>(null)
+  useEffect(() => { setAllReviews(null); setAllUpdates(null) }, [id, version])
 
   useEffect(() => {
     const ctl = new AbortController()
@@ -38,9 +53,17 @@ export default function Spot() {
   }, [id, origin, version])
 
   useEffect(() => {
+    const ctl = new AbortController()
+    listPhotos(id, ctl.signal).then(setMemberPhotos).catch(() => {}) // the page still has the operator's photos and the aerial view
+    return () => ctl.abort()
+  }, [id, version])
+
+  useEffect(() => {
     if (!member) return setReviewed(false)
     listReviews(id).then((all) => setReviewed(all.some((r) => r.author.id === member.id)))
   }, [id, member, version])
+
+  const photos = useMemo(() => (spot ? photosOf(spot, memberPhotos).filter((p) => !broken.includes(p.url)) : []), [spot, memberPhotos, broken])
 
   if (error) {
     return (
@@ -53,11 +76,13 @@ export default function Spot() {
   }
   if (!spot || spot.id !== id) return <p className="loading">Loading Spot…</p>
 
+  const ev = spot.evidence
   const writeReview = () => requireLogin(REVIEW_REASON, () => navigate(`${spotPath(id)}/review`))
   const postUpdate = () => requireLogin(UPDATE_REASON, () => navigate(`${spotPath(id)}?modal=update`))
+  const editUpdate = (u: FieldUpdate) => navigate(`${spotPath(id)}?modal=update&edit=${encodeURIComponent(u.id)}`)
+  const breaks = (url: string) => setBroken((l) => (l.includes(url) ? l : [...l, url]))
   /** A value nobody has reported yet invites a Member to add it. */
   const unknown = <button className="unknown" onClick={writeReview}>Unknown: been here? Let others know</button>
-  const text = (v: string | null) => v ?? unknown
   const isSaved = saved.has(id)
   const share = async () => {
     const url = window.location.href
@@ -71,20 +96,59 @@ export default function Spot() {
     v === 'yes' ? { mark: '✓', cls: 'hl-ok', title: label }
     : v === 'no' ? { mark: '×', cls: 'hl-no', title: `No ${label.toLowerCase()}` }
     : { mark: '?', cls: 'hl-no', title: <>{label}: {unknown}</> }
+  const sentences = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ') || undefined
+  const networks = ev?.networks && Object.keys(ev.networks).length
+    ? Object.entries(ev.networks).sort(([a], [b]) => a.localeCompare(b)).map(([carrier, nets]) => `${carrier} (${nets.join(', ')})`).join(', ')
+    : ev?.carriers.join(', ')
   const highlights = [
-    { mark: '★', cls: spot.estimatedBortle <= 4 ? 'hl-star' : 'hl-no', title: `Estimated Bortle ${spot.estimatedBortle}`, sub: spot.bortleBasis === 'nearby_catalogue' ? 'Estimated from the nearest catalogue spot.' : spot.estimatedBortle <= 4 ? 'Dark enough for the Milky Way core.' : 'Some skyglow near the horizon.' },
-    { ...answer(spot.overnightParking, 'Overnight parking'), sub: spot.evidence?.parkingScope },
-    { ...answer(spot.cellService, 'Cell service'), sub: spot.evidence && [
-      spot.evidence.report === 'reported_limited' && 'Park reports limited signal.',
-      spot.evidence.report === 'reported_conditional' && 'Park reports conditional signal.',
-      spot.evidence.carriers.length > 0 && 'Predicted outdoor coverage: ' + spot.evidence.carriers.join(', ') + '.',
-      spot.evidence.nearbyTests > 0 && spot.evidence.nearbyTests + ' mobile tests in the same map tile.',
-    ].filter(Boolean).join(' ') },
+    { mark: '★', cls: spot.estimatedBortle <= 4 ? 'hl-star' : 'hl-no', title: `Estimated Bortle ${spot.estimatedBortle}`, sub: sentences(
+      spot.bortleBasis === 'nearby_catalogue' ? 'Estimated from the nearest catalogue spot.' : spot.estimatedBortle <= 4 ? 'Dark enough for the Milky Way core.' : 'Some skyglow near the horizon.',
+      ev?.skyBrightness != null && `Modelled sky brightness ${ev.skyBrightness.toFixed(1)} mag/arcsec² (22 is as dark as it gets).`,
+    ) },
+    { ...answer(spot.overnightParking, 'Overnight parking'), sub: sentences(
+      spot.accessHours && `${spot.accessHours}.`,
+      ev?.parkingScope,
+      ev?.open24h === true && 'The lot is open 24 hours.',
+      ev?.open24h === false && 'The lot is not open around the clock.',
+    ) },
+    { ...answer(spot.cellService, 'Cell service'), sub: ev && sentences(
+      ev.cellNote && `The operator says: "${ev.cellNote}".`,
+      ev.report === 'reported_limited' && 'Park reports limited signal.',
+      ev.report === 'reported_conditional' && 'Park reports conditional signal.',
+      !!networks && `Predicted outdoor coverage: ${networks}.`,
+      ev.nearbyTests > 0 && `${ev.nearbyTests} mobile speed tests nearby.`,
+    ) },
     ...(spot.hazards?.length ? [{ mark: '!', cls: 'hl-warn', title: 'Watch out', sub: spot.hazards.map((h) => HAZARD_LABEL[h]).join(', ') }] : []),
   ]
-  const hero = spot.photoCount > 0
-  const preview = spot.kind === 'campground'
-    ? <CampgroundPreview key={spot.id} spot={spot} />
+
+  // What the catalogue and the person who added it say. Unknown rows are left out rather than listed empty.
+  const added = spot.kind === 'member_spot' ? (spot.addedBy ? (spot.addedBy.id === member?.id ? 'You' : spot.addedBy.username) : 'Former member') : null
+  type Row = [string, string | null | undefined]
+  const about = ([
+    ['Managed by', ev?.agency && [AGENCY_LABEL[ev.agency] ?? ev.agency, ev.recreationArea].filter(Boolean).join(' · ')],
+    ['Booking', ev?.booking && BOOKING_LABEL[ev.booking]],
+    ['Entry', spot.free === true ? 'Free' : null],
+    ['Parking', spot.parkingCapacity != null ? `${spot.parkingCapacity} ${spot.parkingCapacity === 1 ? 'space' : 'spaces'}` : null],
+    ['Nearest town', ev?.nearestTown && `${ev.nearestTown.name}, about ${ev.nearestTown.mi} mi away`],
+    ['Added by', added],
+  ] as Row[]).filter((row): row is [string, string] => !!row[1])
+  const links = [['Official page', browsable(ev?.operatorPage)], ['Catalogue record', browsable(ev?.source)]].filter((l): l is [string, string] => !!l[1])
+
+  const ground = ([
+    ['Directions', spot.gettingThere], ['Terrain', spot.terrain], ['Horizon', spot.horizon], ['Parking', spot.parkingNote], ['Hours', spot.accessHours],
+    ['Best views', spot.viewingDirections && spot.viewingDirections.map((d) => DIRECTION_LABEL[d]).join(', ')],
+  ] as Row[])
+  const known = ground.filter((g): g is [string, string] => !!g[1])
+  const missing = ground.filter((g) => !g[1]).map(([label]) => label.toLowerCase())
+
+  const mine = (author: { id: string | null }) => !!member && author.id === member.id
+  // The server also counts photos, which this page does not see by author, so it has the last word.
+  const othersPosted = [...spot.reviews, ...spot.fieldUpdates].some((p) => !mine(p.author))
+
+  const open = (i: number) => setViewing(i)
+  const hero = photos[0]
+  const heroImage = hero
+    ? <SoftImage key={hero.url} tone={hero.tone} src={hero.url} alt={hero.caption} onError={() => breaks(hero.url)} />
     : <NightArt seed={id} band />
 
   return (
@@ -92,13 +156,13 @@ export default function Spot() {
       <div className="spot-inner">
         {isMobile ? (
           <div className="m-hero">
-            {preview}
+            <button className="m-hero-open" aria-label={`Open photo 1 of ${photos.length}`} disabled={!hero} onClick={() => open(0)}>{heroImage}</button>
             <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
             <button className="round share" aria-label="Share" onClick={share}><Share size={20} /></button>
             <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
               <Heart size={20} filled={isSaved} />
             </button>
-            {hero && <Link className="m-pill" to={`${spotPath(id)}/photos`}>1 / {spot.photoCount} · See all</Link>}
+            {photos.length > 1 && <button className="m-pill" onClick={() => open(0)}>1 / {photos.length} · See all</button>}
           </div>
         ) : (
           <>
@@ -113,24 +177,28 @@ export default function Spot() {
             <h1>{spot.name}</h1>
           </>
         )}
-        {!isMobile && <div className={`gallery${hero ? '' : ' solo'}`}>
-          <span className="tile hero">
-            {preview}
-            {spot.kind !== 'campground' && <span className="cam">{hero ? spot.heroCameraSettings : 'No photos yet'}</span>}
-          </span>
-          {hero && (
-            <>
-              <span className="tile"><NightArt seed={`${id}-2`} /></span>
-              <span className="tile"><NightArt seed={`${id}-3`} band /></span>
-              <span className="tile">
-                <span className="night-art" aria-hidden="true" style={{ background: 'linear-gradient(var(--day-sky) 55%, var(--day-field) 55%)' }} />
-                <span className="tile-label">Daytime access</span>
-              </span>
-              <span className="tile"><NightArt seed={`${id}-5`} /></span>
-              <Link className="all-photos" to={`${spotPath(id)}/photos`}>Show all {spot.photoCount} photos</Link>
-            </>
-          )}
-        </div>}
+        {!isMobile && (
+          <div className={`gallery count-${Math.min(Math.max(photos.length, 1), 5)}`}>
+            <button className="tile hero" aria-label={`Open photo 1 of ${photos.length}`} disabled={!hero} onClick={() => open(0)}>
+              {heroImage}
+              {hero && <small className="photo-credit">{hero.credit}</small>}
+            </button>
+            {photos.slice(1, 5).map((p, i) => (
+              <button key={p.url} className="tile" aria-label={`Open photo ${i + 2} of ${photos.length}`} onClick={() => open(i + 1)}>
+                <SoftImage tone={p.tone} src={p.url} alt={p.caption} loading="lazy" onError={() => breaks(p.url)} />
+              </button>
+            ))}
+            {photos.length > 1 && <button className="all-photos" onClick={() => open(0)}><Grid size={16} /> Show all {photos.length} photos</button>}
+          </div>
+        )}
+        {viewing !== null && (
+          <Lightbox title={spot.name} photos={photos} index={Math.min(viewing, photos.length - 1)} onIndex={setViewing} onClose={() => setViewing(null)} onBroken={breaks}
+            actions={(p) => p.photo && mine(p.photo.author) ? <PhotoActions key={p.photo.id} spotId={id} photo={p.photo} /> : null}
+            footer={<>
+              <Link className="lb-add" to={`${spotPath(id)}/photos`}><Grid size={16} /> Grid view</Link>
+              <button className="lb-add" onClick={() => { setViewing(null); writeReview() }}><Upload size={16} /> Add your photos</button>
+            </>} />
+        )}
 
         <div className={isMobile ? 'sheet' : undefined}>
         <div className="spot-cols">
@@ -165,16 +233,28 @@ export default function Spot() {
               </ul>
             </section>
 
+            {(about.length > 0 || ev?.notes || spot.description || links.length > 0) && (
+              <section>
+                <h3>About this spot</h3>
+                {spot.description && <p className="about-notes">{spot.description}</p>}
+                {about.length > 0 && <dl className="dl">{about.map(([k, v]) => <div key={k} className="dl-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+                {ev?.notes && <p className="about-notes">{ev.notes}</p>}
+                {links.length > 0 && (
+                  <p className="about-links">
+                    {links.map(([label, href]) => <a key={label} href={href} target="_blank" rel="noreferrer">{label} ↗</a>)}
+                  </p>
+                )}
+              </section>
+            )}
+
             <section>
               <h3>Getting there</h3>
-              <dl className="dl">
-                <dt>Directions</dt><dd>{text(spot.gettingThere)}</dd>
-                <dt>Terrain</dt><dd>{text(spot.terrain)}</dd>
-                <dt>Horizon</dt><dd>{text(spot.horizon)}</dd>
-                <dt>Parking</dt><dd>{text(spot.parkingNote)}</dd>
-                <dt>Best views</dt>
-                <dd>{spot.viewingDirections ? spot.viewingDirections.map((d) => DIRECTION_LABEL[d]).join(', ') : unknown}</dd>
-              </dl>
+              {known.length > 0 && <dl className="dl">{known.map(([k, v]) => <div key={k} className="dl-row"><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+              {missing.length > 0 && (
+                <p className="missing">
+                  {known.length ? 'Not described yet: ' : 'No one has described the way in yet: '}{missing.join(', ')}. {unknown}
+                </p>
+              )}
             </section>
 
             <section>
@@ -186,24 +266,36 @@ export default function Spot() {
                 <p className="sub" style={{ marginTop: 14 }}>No Field updates yet.</p>
               ) : (
                 <ul className="updates">
-                  {spot.fieldUpdates.map((u) => (
+                  {(allUpdates ?? spot.fieldUpdates).map((u) => (
                     <li key={u.id} className="update">
                       <i aria-hidden="true" />
                       <span>
                         <small>{UPDATE_KIND_LABEL[u.kind]}</small>
                         {u.text}
-                        <span className="by">{u.author.id === member?.id ? 'You' : u.author.username} · {relativeTime(u.createdAt)}</span>
+                        <span className="by">{mine(u.author) ? 'You' : u.author.username} · {relativeTime(u.createdAt)}{u.updatedAt && ' · edited'}</span>
+                        {mine(u.author) && (
+                          <span className="review-own">
+                            <button type="button" className="btn-link" onClick={() => editUpdate(u)}>Edit update</button>
+                            <ConfirmDelete label="Delete update" confirmLabel="Delete update" prompt="Delete this field update?"
+                              onConfirm={async () => { await deleteFieldUpdate(id, u.id); refresh(); notify('Field update deleted') }} />
+                          </span>
+                        )}
                       </span>
                     </li>
                   ))}
                 </ul>
+              )}
+              {!allUpdates && spot.fieldUpdates.length >= 3 && (
+                <button className="btn btn-outline more" onClick={() => listFieldUpdates(id).then(setAllUpdates)}>Show all field updates</button>
               )}
             </section>
 
             <section>
               <div className="review-top">
                 <h3 style={{ margin: 0 }}>{r ? <><Star size={16} /> {r.average.toFixed(1)} · {r.count} reviews</> : 'Reviews'}</h3>
-                <button className="btn btn-outline" onClick={writeReview}>{reviewed ? 'Edit your review' : 'Write a review'}</button>
+                {!reviewed
+                  ? <button className="btn btn-outline" onClick={writeReview}>Write a review</button>
+                  : !spot.reviews.some((rv) => mine(rv.author)) && <button className="btn btn-outline" onClick={writeReview}>Edit your review</button>}
               </div>
               {r && (
                 <div className="bars">
@@ -219,23 +311,34 @@ export default function Spot() {
                 <button className="unknown" onClick={writeReview}>No reviews yet. Be the first</button>
               ) : (
                 <ul className="reviews">
-                  {spot.reviews.map((rv) => (
-                    <li key={rv.id} className="review">
+                  {(allReviews ?? spot.reviews).map((rv) => (
+                    <li key={rv.id} className={`review${mine(rv.author) ? ' is-mine' : ''}`}>
                       <div className="review-head">
                         <span className="avatar" aria-hidden="true">{rv.author.username[0]}</span>
-                        <span><b>{rv.author.id === member?.id ? 'You' : rv.author.username}</b><small>{monthYear(rv.createdAt)}</small></span>
+                        <span><b>{mine(rv.author) ? 'You' : rv.author.username}</b><small>{rv.visitedOn ? `Visited ${dayText(rv.visitedOn)}` : monthYear(rv.createdAt)}{rv.updatedAt && ' · edited'}</small></span>
                       </div>
                       <p>{rv.text}</p>
                       {rv.cameraSettings && <p className="cam-line">{rv.cameraSettings}</p>}
+                      {mine(rv.author) && (
+                        <div className="review-own">
+                          <Link className="btn-link" to={`${spotPath(id)}/review`}>Edit your review</Link>
+                          <ConfirmDelete label="Delete your review" confirmLabel="Delete review"
+                            prompt="Delete your review? Your ratings and text are removed. Photos you posted stay."
+                            onConfirm={async () => { await deleteReview(id); refresh(); notify('Review deleted') }} />
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>
+              )}
+              {!allReviews && r && r.count > spot.reviews.length && (
+                <button className="btn btn-outline more" onClick={() => listReviews(id).then(setAllReviews)}>Show all reviews</button>
               )}
             </section>
 
             <section>
               <h3>Where it is</h3>
-              <p className="sub">{spot.lat.toFixed(4)}, {spot.lng.toFixed(4)}</p>
+              <p className="sub">{spot.lat.toFixed(4)}, {spot.lng.toFixed(4)}{ev?.nearestTown && ` · ${ev.nearestTown.mi} mi from ${ev.nearestTown.name}`}</p>
               <div className="mini-map">
                 <SpotMap spots={[spot]} center={[spot.lat, spot.lng]} zoom={10} popup={false} controls={false} />
               </div>
@@ -244,15 +347,22 @@ export default function Spot() {
             {member && spot.addedBy?.id === member.id && (
               <section className="danger-zone">
                 <h3>You added this spot</h3>
-                <p className="sub">You can delete it until another member posts a review, photo or field update here.</p>
-                <ConfirmDelete label="Delete this spot" confirmLabel="Delete spot"
-                  prompt="Delete this spot and everything you posted on it? This can't be undone."
-                  onConfirm={async () => {
-                    await deleteSpot(id)
-                    navigate('/')
-                    refresh()
-                    notify('Spot deleted')
-                  }} />
+                <p><Link className="btn btn-outline" to={`${spotPath(id)}/edit`}>Edit spot details</Link></p>
+                {othersPosted ? (
+                  <p className="sub">Other members have posted here, so this spot stays on the map. You can still edit or delete your own review.</p>
+                ) : (
+                  <>
+                    <p className="sub">You can delete it until another member posts a review, photo or field update here.</p>
+                    <ConfirmDelete label="Delete this spot" confirmLabel="Delete spot"
+                      prompt="Delete this spot and everything you posted on it? This can't be undone."
+                      onConfirm={async () => {
+                        await deleteSpot(id)
+                        navigate('/')
+                        refresh()
+                        notify('Spot deleted')
+                      }} />
+                  </>
+                )}
               </section>
             )}
           </div>
@@ -267,8 +377,8 @@ export default function Spot() {
           <aside className="aside" aria-label="At a glance">
             <div className="aside-head"><span><b>Bortle {spot.estimatedBortle}</b> est.</span><span>{feeText(spot.free)}</span></div>
             <div className="status-grid">
-              <div><small>Parking</small>{spot.overnightParking}</div>
-              <div><small>Signal</small>{spot.cellService}</div>
+              <div><small>Overnight parking</small>{ANSWER_TEXT[spot.overnightParking]}</div>
+              <div><small>Cell signal</small>{ANSWER_TEXT[spot.cellService]}</div>
               <div className="latest">
                 <small>Latest status{spot.fieldUpdates[0] && ` · ${relativeTime(spot.fieldUpdates[0].createdAt)}`}</small>
                 {spot.fieldUpdates[0]?.text ?? 'No Field updates yet'}

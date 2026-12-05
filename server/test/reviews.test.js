@@ -39,3 +39,19 @@ test('toReview and toFieldUpdate use the migration 005 columns, and fall back wh
     assert.equal(toFieldUpdate({ ...update, kind: 'gate_closure' }, 'atlas:1').kind, 'gate_closure');
     assert.equal(toFieldUpdate(update, 'atlas:1').kind, 'other');
 });
+
+// Protects: the night of the visit (reviews.visited_on) is a real calendar date that has happened.
+test('reviewSchema: visitedOn is an optional past date', () => {
+    const ok = (visitedOn) => reviewSchema.parse({ accessibility: 3, darkness: 3, safety: 3, visitedOn }).visitedOn;
+    assert.equal(ok('2026-08-14'), '2026-08-14');
+    assert.equal(ok(''), null);
+    assert.equal(ok(undefined), null);
+    for (const bad of ['2999-01-01', '14/08/2026', '2026-02-31', '1985-01-01', 20260814]) {
+        const r = reviewSchema.safeParse({ accessibility: 3, darkness: 3, safety: 3, visitedOn: bad });
+        assert.equal(r.success, false, String(bad));
+        assert.equal(r.error.issues[0].path[0], 'visitedOn');
+    }
+    const row = { id: 'r', rating_access: 3, rating_darkness: 3, rating_safety: 3, visited_on: '2026-08-14', created_at: 'x', users: null };
+    assert.equal(toReview(row, 's').visitedOn, '2026-08-14');
+    assert.equal(toFieldUpdate({ id: 'f', message: 'm', created_at: 'x', updated_at: '2026-12-02T00:00:00Z' }, 's').updatedAt, '2026-12-02T00:00:00Z');
+});

@@ -1,5 +1,6 @@
 // Turns database rows into the shapes in client/src/api/contract.ts.
 // Pure functions (no database), so they're easy to test: see server/test/format.test.js.
+import { listEvidence } from '../../../shared/catalogue.mjs';
 
 const METERS_PER_MILE = 1609.344;
 
@@ -28,9 +29,10 @@ export function toRating(row, { categories = false } = {}) {
 }
 
 /** A list_spots / get_spot row -> SpotSummary. */
-export function toSummary(row) {
+export function toSummary(row, { fullEvidence = false } = {}) {
+  const evidence = fullEvidence ? row.catalogue_evidence : listEvidence(row.catalogue_evidence);
   return {
-    ...(row.catalogue_evidence && { evidence: row.catalogue_evidence }),
+    ...(evidence && { evidence }),
     id: spotId(row),
     name: row.name,
     lat: row.lat,
@@ -47,14 +49,20 @@ export function toSummary(row) {
   };
 }
 
+/** The Spot kinds GET /spots?kind= accepts (spots.kind). */
+export const SPOT_KINDS = ['campground', 'parking_lot', 'state_park_reference', 'member_spot'];
+
 /**
  * GET /spots filtering and sorting, the same rules as the client's mock:
+ * `kinds` keeps those kinds, `free` keeps confirmed-free entry (entrance_fee 0),
  * a yes-only filter keeps only "yes", and hiddenUnknown counts the spots that
  * would also match if "unknown" counted. Darkest first, then nearest.
  */
-export function filterSpots(summaries, { overnightParking = false, cellService = false } = {}) {
+export function filterSpots(summaries, { overnightParking = false, cellService = false, kinds = null, free = false } = {}) {
   const hiddenUnknown = { overnightParking: 0, cellService: 0 };
   const spots = summaries.filter((s) => {
+    if (kinds && !kinds.includes(s.kind)) return false;
+    if (free && s.free !== true) return false;
     const parkingOk = !overnightParking || s.overnightParking === 'yes';
     const cellOk = !cellService || s.cellService === 'yes';
     if (parkingOk && cellOk) return true;
@@ -104,6 +112,7 @@ export function toReview(row, id) {
     safety: row.rating_safety,
     text: row.body ?? '',
     cameraSettings: row.camera_settings ?? null,
+    visitedOn: row.visited_on ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at ?? null,
   };
@@ -118,6 +127,7 @@ export function toFieldUpdate(row, id) {
     text: row.message,
     author: author(row.users),
     createdAt: row.created_at,
+    updatedAt: row.updated_at ?? null,
   };
 }
 
@@ -125,11 +135,14 @@ export function toFieldUpdate(row, id) {
 export function toDetail(row, { reviews, fieldUpdates, heroPhoto, addedBy = null }) {
   const id = spotId(row);
   return {
-    ...toSummary(row),
+    ...toSummary(row, { fullEvidence: true }),
     gettingThere: row.access_tips ?? null,
     terrain: row.terrain ?? null,
     horizon: row.horizon_notes ?? null,
     parkingNote: row.parking_notes ?? row.catalogue_evidence?.parkingScope ?? null,
+    accessHours: row.access_hours ?? null,
+    description: row.description ?? null,
+    parkingCapacity: row.parking_capacity ?? row.catalogue_evidence?.parkingCapacity ?? null,
     hazards: row.hazards ?? null,
     viewingDirections: row.viewing_directions ?? null,
     rating: toRating(row, { categories: true }),
