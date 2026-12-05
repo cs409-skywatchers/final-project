@@ -74,7 +74,8 @@ describe('Saving Spots', () => {
 
     await user.click(screen.getByRole('button', { name: 'Account menu' }))
     await user.click(screen.getByRole('menuitem', { name: 'Reset demo data' }))
-    expect(localStorage.length).toBe(0)
+    // Only the one-time welcome flag (set by tests/setup.ts) survives: resetting demo data shouldn't greet you again.
+    expect(Object.keys(localStorage)).toEqual(['sw.welcomed'])
   })
 
   it('asks a Guest to log in before writing a review', async () => {

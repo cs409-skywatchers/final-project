@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
 import { ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, login, signup, type FieldUpdateKind } from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
@@ -6,7 +6,7 @@ import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useSession } from '../state/session'
-import { Close } from './Icons'
+import { Close, Moon, Plus, Search, Sliders, Spark } from './Icons'
 
 type Fields = Partial<Record<'username' | 'email' | 'password', string>>
 
@@ -97,6 +97,51 @@ function Signup({ switchTo, reason }: { switchTo: () => void; reason: string | n
       <button className="btn btn-primary" disabled={f.busy}>Agree and continue</button>
       <p>Already have an account? <button type="button" className="btn-link" onClick={switchTo}>Log in</button></p>
     </form>
+  )
+}
+
+const WELCOMED = 'sw.welcomed'
+
+const TOUR = [
+  { icon: <Spark size={30} />, title: 'Welcome to SkyWindow',
+    text: 'A map of places to go stargazing, kept current by the people who go there. Here is a quick look around.' },
+  { icon: <Search size={30} />, title: 'Find dark skies near you',
+    text: 'Search a town, a park or a spot by name, or use your location. The map and the list show stargazing spots with their estimated Bortle darkness.' },
+  { icon: <Sliders size={30} />, title: 'Narrow it down',
+    text: 'Filter by darkness, type of spot, cell coverage and distance. Move the map and the list follows the spots in view.' },
+  { icon: <Moon size={30} />, title: 'Check a spot before you go',
+    text: 'Each spot page has how to get there, parking and hours, recent field updates from other stargazers, reviews and photos.' },
+  { icon: <Plus size={30} />, title: 'Share what you find',
+    text: 'With a free account you can save spots, write reviews with photos, post field updates when conditions change and add spots that are missing.' },
+]
+
+/** Shown once per browser, the first time someone opens SkyWindow, one step at a time; `?modal=welcome` opens it again. */
+function Welcome({ onDone }: { onDone: () => void }) {
+  const [step, setStep] = useState(0)
+  const last = step === TOUR.length - 1
+  const t = TOUR[step]
+  // Each step moves focus to its main button, without scrolling a short window past the title.
+  const main = useRef<HTMLButtonElement>(null)
+  useEffect(() => main.current?.focus({ preventScroll: true }), [step])
+  return (
+    <div className="dialog-body welcome">
+      <div className="welcome-slide" key={step} aria-live="polite">
+        <span className="tour-icon" aria-hidden="true">{t.icon}</span>
+        <h3>{t.title}</h3>
+        <p>{t.text}</p>
+      </div>
+      <ol className="welcome-dots" aria-label={`Step ${step + 1} of ${TOUR.length}`}>
+        {TOUR.map((s, i) => <li key={s.title} className={i === step ? 'is-on' : ''} />)}
+      </ol>
+      <div className="welcome-foot">
+        {step === 0
+          ? <button type="button" className="btn-link" onClick={onDone}>Skip</button>
+          : <button type="button" className="btn-link" onClick={() => setStep(step - 1)}>Back</button>}
+        <button type="button" className="btn btn-primary" ref={main} onClick={() => (last ? onDone() : setStep(step + 1))}>
+          {last ? 'Start exploring' : 'Next'}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -220,6 +265,15 @@ export default function Modals() {
   const { patch } = useParamUpdater()
   const { gateReason, closeModal } = useSession()
   const modal = params.get('modal')
+  const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED) === '1')
+  const finishWelcome = () => {
+    localStorage.setItem(WELCOMED, '1')
+    setWelcomed(true)
+    if (modal === 'welcome') closeModal()
+  }
+  if (modal === 'welcome' || (!modal && !welcomed)) {
+    return <Dialog title="Welcome" onClose={finishWelcome}><Welcome onDone={finishWelcome} /></Dialog>
+  }
   if (modal === 'login') {
     return <Dialog title="Log in or sign up" onClose={closeModal}><Login reason={gateReason} switchTo={() => patch({ modal: 'signup' })} /></Dialog>
   }

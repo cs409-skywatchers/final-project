@@ -176,6 +176,16 @@ option { background: var(--surface); color: var(--text); }
 .bottom-card { animation: rise-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .card-media { transition: box-shadow 0.16s, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .card.is-hover .card-media { transform: translateY(-3px); box-shadow: 0 0 0 2px var(--ink), var(--shadow); }
+/* A soft tinted panel behind the whole card, so the card a map pin points at is easy to find in the list (in light mode too). */
+.card { isolation: isolate; }
+/* The person's live location on the map. */
+.here-dot { position: relative; width: 18px; height: 18px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+.here-dot::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; background: #1a73e8; opacity: 0.35; animation: here-pulse 2s ease-out infinite; z-index: -1; }
+@keyframes here-pulse { from { transform: scale(1); opacity: 0.4; } to { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .here-dot::after { animation: none; } }
+.leaflet-container path.here-accuracy { stroke: #1a73e8; fill: #1a73e8; }
+.card::before { content: ''; position: absolute; z-index: -1; inset: -8px; border-radius: 22px; border: 1px solid transparent; pointer-events: none; opacity: 0; transition: opacity 0.16s, background 0.16s, border-color 0.16s; }
+.card.is-hover::before { opacity: 1; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 28%, transparent); }
 .cluster { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 800; box-shadow: var(--chip-shadow); border: 3px solid var(--halo); }
 .leaflet-container .leaflet-popup-content-wrapper { background: var(--surface); color: var(--text); border-radius: 14px; box-shadow: var(--shadow); padding: 0; overflow: hidden; }
 .leaflet-container .leaflet-popup-content { margin: 0; width: 268px !important; }
@@ -325,6 +335,15 @@ option { background: var(--surface); color: var(--text); }
 .dialog-body { padding: 24px; display: grid; gap: 16px; }
 .dialog-body h3 { font-size: 22px; }
 .dialog-body > p { color: var(--muted); }
+.welcome-slide { display: grid; justify-items: center; gap: 12px; text-align: center; min-height: 230px; align-content: start; padding-top: 8px; animation: fade-in 0.2s ease-out; }
+.welcome-slide p { color: var(--muted); line-height: 1.5; max-width: 38ch; }
+.welcome .tour-icon { width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.welcome-dots { display: flex; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.welcome-dots li { width: 8px; height: 8px; border-radius: 999px; background: var(--line); transition: width 0.2s, background 0.2s; }
+.welcome-dots li.is-on { width: 22px; background: var(--accent); }
+.welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.welcome-foot .btn-link { font-weight: 700; }
+.welcome-foot .btn-primary { min-width: 160px; }
 .gate { padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); font-weight: 600; }
 .field { position: relative; display: grid; }
 .field label { position: absolute; left: 14px; top: 8px; font-size: 12px; color: var(--muted); font-weight: 600; pointer-events: none; }
@@ -603,7 +622,7 @@ body:has(.browse[data-list='hidden']) .float-pill { top: 28px; right: 28px; }
 .fp-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .fp-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
 .fp-foot .btn { min-height: 44px; }
-.scrim { position: fixed; z-index: 40; inset: 0; background: var(--scrim); }
+.browse .scrim { position: fixed; z-index: 40; inset: 0; background: var(--scrim); } /* the phone filter sheet's; dialogs keep z-index 1000 */
 .sheet-list { display: none; }
 @media (max-width: 1000px) { .brand-text { display: none; } }
 @media (max-width: 700px) {

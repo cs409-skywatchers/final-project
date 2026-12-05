@@ -45,6 +45,7 @@ export const server = setupServer(
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => {
   localStorage.clear()
+  localStorage.setItem('sw.welcomed', '1') // the one-time welcome would cover every page; tests/welcome.test.tsx shows it
   viewport({ mobile: false, dark: false })
   window.history.replaceState(null, '', '/')
 })

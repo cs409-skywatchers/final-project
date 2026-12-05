@@ -50,6 +50,7 @@ function AccountMenu() {
               <button role="menuitem" onClick={pick(() => patch({ modal: 'signup' }))}>Sign up</button>
             </>
           )}
+          <button role="menuitem" onClick={pick(() => patch({ modal: 'welcome' }))}>How SkyWindow works</button>
           {USE_MOCKS && <button role="menuitem" onClick={pick(resetDemoData)}>Reset demo data</button>}
         </div>
       )}
@@ -102,7 +103,7 @@ function useSpotMatches(text: string, origin: { lat: number; lng: number }) {
 
 /** The floating bar of Browse: logo, place and spot search, locate and whatever else the page adds (its Filters button). */
 export function SearchBar({ children }: { children?: ReactNode }) {
-  const { origin, setOrigin } = useOrigin()
+  const { origin, setOrigin, setHere } = useOrigin()
   const isMobile = useIsMobile()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -163,7 +164,10 @@ export function SearchBar({ children }: { children?: ReactNode }) {
     const signal = startLookup()
     if (!navigator.geolocation) return setMessage('This browser cannot share your location. Search a town or enter coordinates instead.')
     navigator.geolocation.getCurrentPosition(
-      (p) => !signal.aborted && setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => {
+        setHere(p) // the dot shows wherever the person is, even if they searched elsewhere meanwhile
+        if (!signal.aborted) setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude })
+      },
       () => !signal.aborted && setMessage('Location is blocked, so distances stay where they were. Search a town or enter coordinates instead.'),
     )
   }
