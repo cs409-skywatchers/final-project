@@ -247,6 +247,10 @@ export interface AuthResponse { token: string; member: Member }
  * Spots they added stay, with addedBy null. 422 {password} when the password is wrong.
  */
 export interface DeleteAccountRequest { password: string }
+/** PATCH /me → Member. 422 { username } for under 3 or over 30 characters; 409 { username } when another Member has it. */
+export interface EditAccountRequest { username: string }
+/** PUT /me/password → 204. 422 { currentPassword } when it is wrong; 422 { newPassword } under 8 characters or the same as the current one. */
+export interface ChangePasswordRequest { currentPassword: string; newPassword: string }
 /** DELETE /spots/:id → 204. 403 unless the caller added the Spot; 409 once another Member has posted there. */
 
 /** GET /me/saved → { spotIds }. PUT /me/saved/:spotId and DELETE /me/saved/:spotId → 204, both idempotent. */
@@ -256,6 +260,10 @@ export interface SavedResponse { spotIds: string[] }
 export interface MySpot { id: string; name: string; state: string | null; createdAt: string }
 /** GET /me/reviews → MyReview[] (the caller's Reviews, newest first): a Review plus the name of its Spot. */
 export interface MyReview extends Review { spotName: string }
+/** GET /me/field-updates → MyFieldUpdate[] (the caller's Field updates, newest first), each with the name of its Spot. */
+export interface MyFieldUpdate extends FieldUpdate { spotName: string }
+/** GET /me/photos → MyPhoto[] (the caller's Photos, newest first), each with the name of its Spot. */
+export interface MyPhoto extends Photo { spotName: string }
 
 /** GET /spots/:id/reviews → Review[] (all, newest first). */
 /** POST /spots/:id/reviews → 201 Review; 409 if the Member already reviewed this Spot. */

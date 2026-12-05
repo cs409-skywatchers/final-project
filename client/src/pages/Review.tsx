@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { useGoBack } from '../lib/useGoBack'
 import { ApiError, createReview, deleteReview, getToken, editReview, listReviews, uploadPhoto, type Review } from '../api'
 import ConfirmDelete from '../components/ConfirmDelete'
 import Lightbox from '../components/Lightbox'
@@ -72,7 +73,7 @@ function Stars({ label, hint, value, onChange }: { label: string; hint: string; 
 
 export default function Review() {
   const id = useParams().id!
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const { spot, missing } = useSpotDetail(id)
   const { member, requireLogin, refresh, notify } = useSession()
   const [mine, setMine] = useState<Review | null | undefined>(undefined)
@@ -167,7 +168,7 @@ export default function Review() {
       }
       refresh()
       notify(mine ? 'Review updated' : 'Review posted')
-      navigate(spotPath(id))
+      goBack(spotPath(id)) // to the spot page, or the profile, wherever they started
     } catch (err) {
       setError(err instanceof ApiError ? Object.values(err.fields)[0] ?? err.message : 'Something went wrong. Try again.')
       setBusy(false)
@@ -290,7 +291,7 @@ export default function Review() {
             prompt="Delete your review of this Spot? Your ratings and text are removed. Photos you posted stay."
             onConfirm={async () => {
               await deleteReview(id)
-              navigate(spotPath(id))
+              goBack(spotPath(id))
               refresh()
               notify('Review deleted')
             }} />

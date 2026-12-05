@@ -8,6 +8,7 @@ import { useSession } from '../state/session'
 import { useTheme } from '../state/theme'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useIsMobile } from '../lib/useIsMobile'
+import { useGoBack } from '../lib/useGoBack'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import { Back, Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
 
@@ -35,21 +36,19 @@ function AccountMenu() {
       {open && (
         <div className="menu" role="menu">
           {member ? (
-              <>
-                <p className="who">Signed in as {member.username}</p>
-                <button role="menuitem" onClick={pick(() => navigate('/profile'))}>Profile</button>
-                <button role="menuitem" onClick={pick(() => navigate('/?saved=1'))}>Saved spots</button>
-                <button role="menuitem" onClick={pick(logout)}>Log out</button>
-                <button role="menuitem" className="danger-link"
-                        onClick={pick(() => patch({modal: 'delete-account'}))}>Delete account
-                </button>
-              </>
+            <>
+              <p className="who">Signed in as {member.username}</p>
+              {/* Saved spots, posts and account settings all live on the profile. */}
+              <button role="menuitem" onClick={pick(() => navigate('/profile'))}>Your profile</button>
+              <button role="menuitem" onClick={pick(logout)}>Log out</button>
+            </>
           ) : (
-              <>
-                <button role="menuitem" onClick={pick(() => patch({ modal: 'login' }))}>Log in</button>
+            <>
+              <button role="menuitem" onClick={pick(() => patch({ modal: 'login' }))}>Log in</button>
               <button role="menuitem" onClick={pick(() => patch({ modal: 'signup' }))}>Sign up</button>
             </>
           )}
+          <button role="menuitem" onClick={pick(() => patch({ modal: 'welcome' }))}>How SkyWindow works</button>
           {USE_MOCKS && <button role="menuitem" onClick={pick(resetDemoData)}>Reset demo data</button>}
         </div>
       )}
@@ -81,7 +80,14 @@ export function AccountPill() {
 
 /** The floating round back button at the top left of the Spot, Photos, Review and Add pages. */
 export function BackButton({ to }: { to: string }) {
-  return <Link className="float-back" to={to} aria-label="Back"><Back size={20} /></Link>
+  const goBack = useGoBack()
+  // A link (so it can open in a new tab), but a plain click goes back to wherever the person was; `to` is the fallback.
+  return (
+    <Link className="float-back" to={to} aria-label="Back"
+      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); goBack(to) }}>
+      <Back size={20} />
+    </Link>
+  )
 }
 
 /** Spots whose name has every word typed, for the search bar; [] for coordinates, short text or a failed lookup. */
@@ -102,7 +108,7 @@ function useSpotMatches(text: string, origin: { lat: number; lng: number }) {
 
 /** The floating bar of Browse: logo, place and spot search, locate and whatever else the page adds (its Filters button). */
 export function SearchBar({ children }: { children?: ReactNode }) {
-  const { origin, setOrigin } = useOrigin()
+  const { origin, setOrigin, setHere } = useOrigin()
   const isMobile = useIsMobile()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -163,7 +169,10 @@ export function SearchBar({ children }: { children?: ReactNode }) {
     const signal = startLookup()
     if (!navigator.geolocation) return setMessage('This browser cannot share your location. Search a town or enter coordinates instead.')
     navigator.geolocation.getCurrentPosition(
-      (p) => !signal.aborted && setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => {
+        setHere(p) // the dot shows wherever the person is, even if they searched elsewhere meanwhile
+        if (!signal.aborted) setOrigin({ label: 'your location', lat: p.coords.latitude, lng: p.coords.longitude })
+      },
       () => !signal.aborted && setMessage('Location is blocked, so distances stay where they were. Search a town or enter coordinates instead.'),
     )
   }

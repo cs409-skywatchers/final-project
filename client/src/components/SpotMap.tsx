@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { ImageOverlay, MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, ImageOverlay, MapContainer, Marker, Popup, TileLayer, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import MarkerClusterGroup from 'react-leaflet-cluster'
 import type { SpotSummary } from '../api'
+import { useOrigin } from '../state/origin'
 import { useTheme } from '../state/theme'
 import { Expand, Layers, List, ZoomIn, ZoomOut } from './Icons'
 import SpotPeek from './SpotPeek'
@@ -140,6 +141,24 @@ function ClickToPick({ onMapClick }: { onMapClick: (lat: number, lng: number) =>
   return null
 }
 
+/** The person's live location: a blue dot with a soft pulse, and a faint circle for how sure the browser is. */
+const hereIcon = L.divIcon({ className: 'pin-wrap', html: '<div class="here-dot" role="img" aria-label="Your location"></div>', iconSize: [18, 18] })
+
+function YouAreHere({ longitude }: { longitude: number }) {
+  const { here } = useOrigin()
+  if (!here) return null
+  const at: [number, number] = [here.lat, nearestLongitude(here.lng, longitude)]
+  return (
+    <>
+      {here.accuracy > 30 && here.accuracy < 5000 && (
+        <Circle center={at} radius={here.accuracy} interactive={false}
+          pathOptions={{ className: 'here-accuracy', stroke: true, weight: 1, fillOpacity: 0.12, opacity: 0.35 }} />
+      )}
+      <Marker position={at} icon={hereIcon} interactive={false} keyboard={false} zIndexOffset={-1000} />
+    </>
+  )
+}
+
 const dotIcon = L.divIcon({ className: 'pin-wrap', html: '<div class="dot"></div>', iconSize: [14, 14] })
 const dropIcon = L.divIcon({
   className: 'pin-wrap',
@@ -261,6 +280,7 @@ export default function SpotMap({ spots, center, zoom = 8, selectedId, onSelect,
         <ClearOnMapClick onSelect={onSelect} />
         {onMapClick && <ZoomControl position="topright" />}
         {onMapClick && <ClickToPick onMapClick={onMapClick} />}
+        <YouAreHere longitude={longitude} />
         {pin && <Marker position={[pin[0], nearestLongitude(pin[1], longitude)]} icon={dropIcon} interactive={false} />}
         <TileLayer
           key={theme}

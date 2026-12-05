@@ -1,7 +1,7 @@
 import { request } from './client'
 import type {
-  AuthResponse, DeleteAccountRequest, EditSpotRequest, FieldUpdate, FieldUpdateRequest, ListSpotsQuery, ListSpotsResponse, LoginRequest, Member,
-  NewSpotRequest, Photo, PhotoEditRequest, PhotosResponse, SearchSpotsResponse, Review, ReviewRequest, SavedResponse, SignupRequest, SpotDetail, SpotSummary, MyReview, MySpot
+  AuthResponse, ChangePasswordRequest, DeleteAccountRequest, EditAccountRequest, EditSpotRequest, FieldUpdate, FieldUpdateRequest, ListSpotsQuery, ListSpotsResponse, LoginRequest, Member,
+  NewSpotRequest, Photo, PhotoEditRequest, PhotosResponse, SearchSpotsResponse, Review, ReviewRequest, SavedResponse, SignupRequest, SpotDetail, SpotSummary, MyFieldUpdate, MyPhoto, MyReview, MySpot
 } from './contract'
 
 export { ApiError, getToken, setToken } from './client'
@@ -19,12 +19,16 @@ export const signup = (body: SignupRequest) => request<AuthResponse>('/auth/sign
 export const login = (body: LoginRequest) => request<AuthResponse>('/auth/login', { method: 'POST', body })
 export const getMe = () => request<Member>('/me')
 export const deleteAccount = (body: DeleteAccountRequest) => request<void>('/me', { method: 'DELETE', body })
+export const editAccount = (body: EditAccountRequest) => request<Member>('/me', { method: 'PATCH', body })
+export const changePassword = (body: ChangePasswordRequest) => request<void>('/me/password', { method: 'PUT', body })
 export const listSaved = () => request<SavedResponse>('/me/saved')
 export const saveSpot = (id: string) => request<void>(`/me/saved/${encodeURIComponent(id)}`, { method: 'PUT' })
 export const unsaveSpot = (id: string) => request<void>(`/me/saved/${encodeURIComponent(id)}`, { method: 'DELETE' })
 
 export const listMySpots = () => request<MySpot[]>('/me/spots')
 export const listMyReviews = () => request<MyReview[]>('/me/reviews')
+export const listMyFieldUpdates = () => request<MyFieldUpdate[]>('/me/field-updates')
+export const listMyPhotos = () => request<MyPhoto[]>('/me/photos')
 export const listReviews = (id: string) => request<Review[]>(`${sp(id)}/reviews`)
 export const createReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews`, { method: 'POST', body })
 export const editReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews/mine`, { method: 'PUT', body })

@@ -1,12 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate, useSearchParams } from 'react-router'
-import { ApiError, createFieldUpdate, deleteAccount, editFieldUpdate, getToken, listFieldUpdates, login, signup, type FieldUpdateKind } from '../api'
+import {
+  ApiError, changePassword, createFieldUpdate, deleteAccount, editAccount, editFieldUpdate, getToken, listFieldUpdates, listMyFieldUpdates, listMyPhotos, listMyReviews, listMySpots,
+  login, signup, type FieldUpdateKind,
+} from '../api'
 import { UPDATE_KIND_LABEL } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
 import NightArt from './NightArt'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useSession } from '../state/session'
-import { Close } from './Icons'
+import { Close, Moon, Plus, Search, Sliders, Spark } from './Icons'
 
 type Fields = Partial<Record<'username' | 'email' | 'password', string>>
 
@@ -100,6 +103,51 @@ function Signup({ switchTo, reason }: { switchTo: () => void; reason: string | n
   )
 }
 
+const WELCOMED = 'sw.welcomed'
+
+const TOUR = [
+  { icon: <Spark size={30} />, title: 'Welcome to SkyWindow',
+    text: 'A map of places to go stargazing, kept current by the people who go there. Here is a quick look around.' },
+  { icon: <Search size={30} />, title: 'Find dark skies near you',
+    text: 'Search a town, a park or a spot by name, or use your location. The map and the list show stargazing spots with their estimated Bortle darkness.' },
+  { icon: <Sliders size={30} />, title: 'Narrow it down',
+    text: 'Filter by darkness, type of spot, cell coverage and distance. Move the map and the list follows the spots in view.' },
+  { icon: <Moon size={30} />, title: 'Check a spot before you go',
+    text: 'Each spot page has how to get there, parking and hours, recent field updates from other stargazers, reviews and photos.' },
+  { icon: <Plus size={30} />, title: 'Share what you find',
+    text: 'With a free account you can save spots, write reviews with photos, post field updates when conditions change and add spots that are missing.' },
+]
+
+/** Shown once per browser, the first time someone opens SkyWindow, one step at a time; `?modal=welcome` opens it again. */
+function Welcome({ onDone }: { onDone: () => void }) {
+  const [step, setStep] = useState(0)
+  const last = step === TOUR.length - 1
+  const t = TOUR[step]
+  // Each step moves focus to its main button, without scrolling a short window past the title.
+  const main = useRef<HTMLButtonElement>(null)
+  useEffect(() => main.current?.focus({ preventScroll: true }), [step])
+  return (
+    <div className="dialog-body welcome">
+      <div className="welcome-slide" key={step} aria-live="polite">
+        <span className="tour-icon" aria-hidden="true">{t.icon}</span>
+        <h3>{t.title}</h3>
+        <p>{t.text}</p>
+      </div>
+      <ol className="welcome-dots" aria-label={`Step ${step + 1} of ${TOUR.length}`}>
+        {TOUR.map((s, i) => <li key={s.title} className={i === step ? 'is-on' : ''} />)}
+      </ol>
+      <div className="welcome-foot">
+        {step === 0
+          ? <button type="button" className="btn-link" onClick={onDone}>Skip</button>
+          : <button type="button" className="btn-link" onClick={() => setStep(step - 1)}>Back</button>}
+        <button type="button" className="btn btn-primary" ref={main} onClick={() => (last ? onDone() : setStep(step + 1))}>
+          {last ? 'Start exploring' : 'Next'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
 const MAX_UPDATE = 280
 
 /**
@@ -174,14 +222,129 @@ function FieldUpdateForm({ editing }: { editing: string | null }) {
   )
 }
 
-/** `?modal=delete-account`: asks for the password again, then deletes the account and logs out. */
+/** Fields the server rejected, by name, and a message for anything else. */
+function useAccountForm<F extends string>() {
+  const [errors, setErrors] = useState<Partial<Record<F, string>>>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async (call: () => Promise<void>) => {
+    setBusy(true); setErrors({}); setFormError(null)
+    try {
+      await call()
+    } catch (err) {
+      if (err instanceof ApiError && Object.keys(err.fields ?? {}).length) setErrors(err.fields as Partial<Record<F, string>>)
+      else setFormError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setBusy(false)
+    }
+  }
+  return { errors, setErrors, formError, busy, run }
+}
+
+/** `?modal=edit-username`: the name the Member shows as on reviews, photos and field updates. */
+function EditUsername() {
+  const { member, closeModal, updateMember, refresh, notify } = useSession()
+  const f = useAccountForm<'username'>()
+  if (!member) return <p>Log in to manage your account.</p>
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const username = String(new FormData(e.currentTarget).get('username') ?? '').trim()
+    if (username === member.username) return closeModal()
+    f.run(async () => {
+      updateMember(await editAccount({ username }))
+      refresh(); closeModal(); notify('Username changed')
+    })
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      <p>Your username shows on your reviews, photos and field updates, including the ones you already posted.</p>
+      {f.formError && <p className="form-error" role="alert">{f.formError}</p>}
+      <div>
+        <div className="field">
+          <label htmlFor="f-username">Username</label>
+          <input id="f-username" name="username" defaultValue={member.username} autoFocus autoComplete="username"
+            aria-invalid={!!f.errors.username} aria-describedby={f.errors.username ? 'e-username' : undefined} />
+        </div>
+        {f.errors.username && <p className="field-error" id="e-username">{f.errors.username}</p>}
+      </div>
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-primary" disabled={f.busy}>Save username</button>
+      </div>
+    </form>
+  )
+}
+
+/** `?modal=change-password`: the current password first, then the new one twice. */
+function ChangePassword() {
+  const { member, closeModal, notify } = useSession()
+  const f = useAccountForm<'currentPassword' | 'newPassword' | 'confirmPassword'>()
+  if (!member) return <p>Log in to manage your account.</p>
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const [currentPassword, newPassword, confirm] = ['currentPassword', 'newPassword', 'confirmPassword'].map((k) => String(d.get(k) ?? ''))
+    const errors: Partial<Record<'currentPassword' | 'newPassword' | 'confirmPassword', string>> = {}
+    if (!currentPassword) errors.currentPassword = 'Enter your current password.'
+    if (newPassword.length < 8) errors.newPassword = 'Use at least 8 characters.'
+    else if (newPassword === currentPassword) errors.newPassword = 'Pick a password different from your current one.'
+    if (!errors.newPassword && confirm !== newPassword) errors.confirmPassword = "The passwords don't match."
+    if (Object.keys(errors).length) return f.setErrors(errors)
+    f.run(async () => {
+      await changePassword({ currentPassword, newPassword })
+      closeModal(); notify('Password changed')
+    })
+  }
+  return (
+    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
+      {f.formError && <p className="form-error" role="alert">{f.formError}</p>}
+      <PasswordField label="Current password" name="currentPassword" autoComplete="current-password" placeholder="The password you log in with" error={f.errors.currentPassword} autoFocus />
+      <PasswordField label="New password" name="newPassword" autoComplete="new-password" placeholder="At least 8 characters" error={f.errors.newPassword} />
+      <PasswordField label="Confirm new password" name="confirmPassword" autoComplete="new-password" placeholder="Type the new password again" error={f.errors.confirmPassword} />
+      <div className="dialog-foot">
+        <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
+        <button className="btn btn-primary" disabled={f.busy}>Change password</button>
+      </div>
+    </form>
+  )
+}
+
+function PasswordField({ label, name, autoComplete, placeholder, error, autoFocus }: {
+  label: string; name: string; autoComplete: string; placeholder: string; error?: string; autoFocus?: boolean
+}) {
+  return (
+    <div>
+      <div className="field">
+        <label htmlFor={`f-${name}`}>{label}</label>
+        <input id={`f-${name}`} name={name} type="password" placeholder={placeholder} autoComplete={autoComplete} autoFocus={autoFocus}
+          aria-invalid={!!error} aria-describedby={error ? `e-${name}` : undefined} />
+      </div>
+      {error && <p className="field-error" id={`e-${name}`}>{error}</p>}
+    </div>
+  )
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * `?modal=delete-account`: says what the Member will lose (with their own counts) and what stays, then asks them to
+ * tick that they understand and enter their password again before it deletes the account and logs out.
+ */
 function DeleteAccount() {
-  const { member, closeModal, logout } = useSession()
+  const { member, saved, closeModal, logout } = useSession()
   const [error, setError] = useState<string | undefined>()
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [understood, setUnderstood] = useState(false)
+  const [counts, setCounts] = useState<{ reviews: number; photos: number; updates: number; spots: number } | null>(null)
   // After a deletion the modal leaves the URL a render later than the Member leaves the session.
   const [deleted, setDeleted] = useState(false)
+  useEffect(() => {
+    if (!member) return
+    Promise.all([listMyReviews(), listMyPhotos(), listMyFieldUpdates(), listMySpots()]).then(
+      ([r, p, u, s]) => setCounts({ reviews: r.length, photos: p.length, updates: u.length, spots: s.length }),
+      () => {}, // the general list below still says what goes
+    )
+  }, [member])
   if (deleted) return null
   if (!member) return <p>Log in to manage your account.</p>
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -201,15 +364,32 @@ function DeleteAccount() {
     }
   }
   return (
-    <form onSubmit={submit} noValidate className="dialog-body" style={{ padding: 0 }}>
-      <h3>Delete {member.username}?</h3>
-      <p>This permanently deletes your account, reviews, photos, field updates and saved spots.
-        Spots you added stay on the map, credited to "Former member".</p>
+    <form onSubmit={submit} noValidate className="dialog-body delete-account" style={{ padding: 0 }}>
+      <h3>Delete your account?</h3>
+      <p className="doom" role="note">This permanently deletes {member.username} and can't be undone.</p>
+      <div>
+        <h4>You will lose</h4>
+        <ul aria-label="You will lose">
+          <li>{counts ? <b>{plural(counts.reviews, 'review')}</b> : 'Your reviews'} and their ratings</li>
+          <li>{counts ? <b>{plural(counts.photos, 'photo')}</b> : 'Your photos'} you posted</li>
+          <li>{counts ? <b>{plural(counts.updates, 'field update')}</b> : 'Your field updates'}</li>
+          <li><b>{plural(saved.size, 'saved spot')}</b> on your list</li>
+          <li>Your username, email and log in</li>
+        </ul>
+      </div>
+      <p className="keeps">
+        {counts?.spots ? `The ${plural(counts.spots, 'spot')} you added stay${counts.spots === 1 ? 's' : ''} on the map` : 'Spots you added stay on the map'},
+        credited to "Former member".
+      </p>
+      <label className="understand">
+        <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
+        I understand my account and everything above will be deleted for good.
+      </label>
       {formError && <p className="form-error" role="alert">{formError}</p>}
-      <Field label="Password" name="password" type="password" placeholder="Enter your password to confirm" error={error} autoFocus />
+      <Field label="Password" name="password" type="password" placeholder="Enter your password to confirm" error={error} />
       <div className="dialog-foot">
         <button type="button" className="btn-link" onClick={closeModal}>Cancel</button>
-        <button className="btn btn-danger" disabled={busy}>Delete account</button>
+        <button className="btn btn-danger" disabled={busy || !understood}>Delete account</button>
       </div>
     </form>
   )
@@ -220,6 +400,15 @@ export default function Modals() {
   const { patch } = useParamUpdater()
   const { gateReason, closeModal } = useSession()
   const modal = params.get('modal')
+  const [welcomed, setWelcomed] = useState(() => localStorage.getItem(WELCOMED) === '1')
+  const finishWelcome = () => {
+    localStorage.setItem(WELCOMED, '1')
+    setWelcomed(true)
+    if (modal === 'welcome') closeModal()
+  }
+  if (modal === 'welcome' || (!modal && !welcomed)) {
+    return <Dialog title="Welcome" onClose={finishWelcome}><Welcome onDone={finishWelcome} /></Dialog>
+  }
   if (modal === 'login') {
     return <Dialog title="Log in or sign up" onClose={closeModal}><Login reason={gateReason} switchTo={() => patch({ modal: 'signup' })} /></Dialog>
   }
@@ -232,6 +421,12 @@ export default function Modals() {
         <FieldUpdateForm key={params.get('edit')} editing={params.get('edit')} />
       </Dialog>
     )
+  }
+  if (modal === 'edit-username') {
+    return <Dialog title="Change username" onClose={closeModal}><EditUsername /></Dialog>
+  }
+  if (modal === 'change-password') {
+    return <Dialog title="Change password" onClose={closeModal}><ChangePassword /></Dialog>
   }
   if (modal === 'delete-account') {
     return <Dialog title="Delete account" onClose={closeModal}><DeleteAccount /></Dialog>

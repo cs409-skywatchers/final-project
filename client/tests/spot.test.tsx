@@ -112,13 +112,17 @@ describe('Spot page', () => {
     expect(all || more).toBeTruthy()
   })
 
-  it('lists my saved spots from the account menu', async () => {
+  it('lists my saved spots on my profile, and on the map from there', async () => {
     await asMember()
-    const { saveSpot } = await import('../src/api')
+    const { saveSpot, getSpot } = await import('../src/api')
     await saveSpot('atlas:233496')
+    const { name } = await getSpot('atlas:233496', { lat: 40, lng: -88 })
     const { user } = renderApp('/spots/atlas%3A10001451')
     await user.click(await screen.findByRole('button', { name: 'Account menu' }))
-    await user.click(screen.getByRole('menuitem', { name: 'Saved spots' }))
+    await user.click(screen.getByRole('menuitem', { name: 'Your profile' }))
+    const panel = await screen.findByRole('tabpanel', { name: /Saved/ })
+    expect(await within(panel).findByText(name)).toBeVisible()
+    await user.click(within(panel).getByRole('link', { name: 'See them on the map' }))
     expect(await screen.findByText('1 dark-sky spot')).toBeVisible()
     expect(screen.getByRole('button', { name: /^Filters/ })).toHaveTextContent('1')
   })

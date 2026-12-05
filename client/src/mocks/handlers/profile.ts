@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { API_URL } from '../../api/config'
-import type { MyReview, MySpot } from '../../api/contract'
+import type { MyFieldUpdate, MyPhoto, MyReview, MySpot } from '../../api/contract'
 import * as db from '../db'
 import { apiError, loadSpots } from '../util'
 
@@ -24,6 +24,22 @@ export const profileHandlers = [
         const names = new Map((await loadSpots()).map((s) => [s.id, s.name]))
         const mine: MyReview[] = db.reviews.all().filter((r) => r.author.id === m.id)
             .map((r) => ({ ...r, spotName: names.get(r.spotId) ?? 'Unknown spot' }))
+        return HttpResponse.json(mine.sort(newest))
+    }),
+    http.get(`${API_URL}/me/field-updates`, async ({ request }) => {
+        const m = db.memberFromRequest(request)
+        if (!m) return unauthorized()
+        const names = new Map((await loadSpots()).map((s) => [s.id, s.name]))
+        const mine: MyFieldUpdate[] = db.updates.all().filter((u) => u.author.id === m.id)
+            .map((u) => ({ ...u, spotName: names.get(u.spotId) ?? 'Unknown spot' }))
+        return HttpResponse.json(mine.sort(newest))
+    }),
+    http.get(`${API_URL}/me/photos`, async ({ request }) => {
+        const m = db.memberFromRequest(request)
+        if (!m) return unauthorized()
+        const names = new Map((await loadSpots()).map((s) => [s.id, s.name]))
+        const mine: MyPhoto[] = db.photos.all().filter((p) => p.author.id === m.id)
+            .map((p) => ({ ...p, spotName: names.get(p.spotId) ?? 'Unknown spot' }))
         return HttpResponse.json(mine.sort(newest))
     }),
 ]

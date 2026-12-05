@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { useGoBack } from '../lib/useGoBack'
 import { ApiError, editSpot, getToken, type Answer, type Direction, type Hazard, type SpotDetail } from '../api'
 import { DIRECTION_LABEL, HAZARD_LABEL, spotPath } from '../lib/format'
 import { useSpotDetail } from '../lib/useSpotDetail'
@@ -54,7 +55,7 @@ export default function EditSpot() {
 }
 
 function EditForm({ spot }: { spot: SpotDetail }) {
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const { refresh, notify } = useSession()
   const hours = parseHours(spot.accessHours)
   const [name, setName] = useState(spot.name)
@@ -98,7 +99,7 @@ function EditForm({ spot }: { spot: SpotDetail }) {
       })
       refresh()
       notify('Spot updated')
-      navigate(spotPath(spot.id))
+      goBack(spotPath(spot.id))
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fields).length) setErrors(err.fields)
       else setFormError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')

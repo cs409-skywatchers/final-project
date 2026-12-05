@@ -22,6 +22,8 @@ interface Session {
   closeModal: () => void
   /** Forgets the Member on this device; `message` replaces the "Logged out" toast (e.g. after deleting the account). */
   logout: (message?: string) => void
+  /** Shows the Member's new details (after they change their username) everywhere at once. */
+  updateMember: (m: Member) => void
   toggleSave: (spotId: string) => void
   resetDemoData: () => Promise<void>
 }
@@ -123,7 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [navigate, notify])
 
   return (
-    <Ctx.Provider value={{ member, saved, version, refresh: () => setVersion((v) => v + 1), gateReason: gate?.reason ?? null, toast, notify, requireLogin, completeLogin, closeModal, logout, toggleSave, resetDemoData }}>
+    <Ctx.Provider value={{ member, saved, version, refresh: () => setVersion((v) => v + 1), gateReason: gate?.reason ?? null, toast, notify, requireLogin, completeLogin, closeModal, logout, updateMember: setMember, toggleSave, resetDemoData }}>
       {children}
     </Ctx.Provider>
   )
