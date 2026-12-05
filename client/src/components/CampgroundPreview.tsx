@@ -9,7 +9,8 @@ type Photo = { url: string; caption: string; credit: string }
 /** A broken external photo falls through to the next source for this same location. */
 export default function CampgroundPreview({ spot, preferred }: { spot: SpotSummary; preferred?: Photo }) {
   const [failed, setFailed] = useState<string[]>([])
-  const source = spot.evidence?.referencePhotos.find(p => p.kind === 'operator_photo' || p.kind === 'location_reference')
+  const refs = spot.evidence?.referencePhotos ?? []
+  const source = refs.find(p => p.kind === 'operator_photo' || p.kind === 'location_reference') ?? refs[0]
   const aerial = aerialPhoto(spot.lat, spot.lng)
   const photo = [preferred, source, aerial].find(p => p && !failed.includes(p.url))
   if (!photo) return <NightArt seed={spot.id} />

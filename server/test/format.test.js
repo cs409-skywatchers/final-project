@@ -1,7 +1,7 @@
 // npm test  (Node's built-in test runner; no database needed)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraSettings, filterSpots, toDetail, toSummary } from '../src/spots/format.js';
+import { cameraSettings, filterSpots, toDetail, toSummary, coverPhotos } from '../src/spots/format.js';
 
 const row = {
   id: '29e41a25-a9c5-4f0f-989a-2dfe2c40f2cb',
@@ -152,4 +152,16 @@ test('lists carry a light catalogue evidence; detail carries all of it', () => {
   assert.equal(listed.notes, undefined);
   const detail = toDetail({ ...row, catalogue_evidence: evidence }, { reviews: [], fieldUpdates: [], heroPhoto: null }).evidence;
   assert.deepEqual(detail, evidence);
+});
+
+test('coverPhotos keeps the first photo per spot and skips ones with no file', () => {
+  const rows = [
+    { spot_id: 'a', storage_path: 'a/1.jpg', caption: 'Gate' },
+    { spot_id: 'a', storage_path: 'a/2.jpg', caption: 'Core' },
+    { spot_id: 'b', storage_path: null, caption: null },
+    { spot_id: 'b', storage_path: 'b/1.jpg', caption: null },
+  ];
+  const covers = coverPhotos(rows, (p) => `https://x/${p}`);
+  assert.deepEqual(covers.get('a'), { url: 'https://x/a/1.jpg', caption: 'Gate', credit: '' });
+  assert.deepEqual(covers.get('b'), { url: 'https://x/b/1.jpg', caption: '', credit: '' });
 });

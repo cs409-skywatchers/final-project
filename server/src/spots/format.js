@@ -28,8 +28,19 @@ export function toRating(row, { categories = false } = {}) {
     : rating;
 }
 
-/** A list_spots / get_spot row -> SpotSummary. */
-export function toSummary(row, { fullEvidence = false } = {}) {
+/** photos rows (spot_id, storage_path, caption), oldest first -> Map of spot uuid -> its first photo, for the list card. */
+export function coverPhotos(rows, urlFor) {
+  const covers = new Map();
+  for (const row of rows) {
+    if (row.storage_path && !covers.has(row.spot_id)) {
+      covers.set(row.spot_id, { url: urlFor(row.storage_path), caption: row.caption ?? '', credit: '' });
+    }
+  }
+  return covers;
+}
+
+/** A list_spots / get_spot row -> SpotSummary. `coverPhoto` is the first photo posted there, when there is one. */
+export function toSummary(row, { fullEvidence = false, coverPhoto = null } = {}) {
   const evidence = fullEvidence ? row.catalogue_evidence : listEvidence(row.catalogue_evidence);
   return {
     ...(evidence && { evidence }),
@@ -46,6 +57,7 @@ export function toSummary(row, { fullEvidence = false } = {}) {
     free: toFree(row.entrance_fee),
     distanceMi: Math.round(row.distance_m / METERS_PER_MILE),
     rating: toRating(row),
+    ...(coverPhoto && { coverPhoto }),
   };
 }
 

@@ -4,7 +4,7 @@ import type { Place } from '../api/geocode'
 export const CHAMPAIGN: Place = { label: 'Champaign', lat: 40.1164, lng: -88.2434 }
 
 /** Where the person is right now, and how sure the browser is (metres). */
-export interface Here { lat: number; lng: number; accuracy: number }
+export interface Here { lat: number; lng: number; accuracy: number; /** when the fix was taken (ms) */ at: number }
 
 interface OriginState {
   origin: Place
@@ -18,7 +18,7 @@ interface OriginState {
 const Ctx = createContext<OriginState>({ origin: CHAMPAIGN, setOrigin: () => {}, here: null, setHere: () => {} })
 export const useOrigin = () => useContext(Ctx)
 
-const toHere = (p: GeolocationPosition): Here => ({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? 0 })
+const toHere = (p: GeolocationPosition): Here => ({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy ?? 0, at: p.timestamp || Date.now() })
 
 /**
  * The starting point distances are measured from. It starts at the person's location when they allow it (the map then

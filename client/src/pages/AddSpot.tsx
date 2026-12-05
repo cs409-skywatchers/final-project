@@ -77,9 +77,12 @@ export default function AddSpot() {
 function AddFlow({ again }: { again: () => void }) {
   const { params, patch } = useParamUpdater()
   const goBack = useGoBack()
-  const { origin } = useOrigin()
+  const { origin, here } = useOrigin()
   const { requireLogin, notify } = useSession()
   const [pin, setPin] = useState<[number, number] | null>(null)
+  // Where the map looks: it moves to a pin from GPS or typed coordinates (a click drops the pin where the person is already looking).
+  const [view, setView] = useState<{ center: [number, number]; zoom: number } | null>(null)
+  const [locating, setLocating] = useState(false)
   const [typed, setTyped] = useState('')
   const [tips, setTips] = useState('')
   const [parking, setParking] = useState<string | null>(null)
@@ -109,13 +112,29 @@ function AddFlow({ again }: { again: () => void }) {
   const typeCoords = (text: string) => {
     setTyped(text)
     const p = parseCoordinates(text)
-    if (p) setPin([p.lat, p.lng])
+    if (p) { setPin([p.lat, p.lng]); setView({ center: [p.lat, p.lng], zoom: 12 }) }
+  }
+  const dropHere = (lat: number, lng: number) => {
+    drop(lat, lng)
+    setView({ center: [lat, lng], zoom: 15 })
+    notify('Pin dropped at your location')
   }
   const gps = () => {
+    // The map already follows the person once location is allowed: use that fix if it is under a minute old.
+    if (here && Date.now() - here.at < 60_000) return dropHere(here.lat, here.lng)
     if (!navigator.geolocation) return notify('This browser cannot share your location. Click the map or type coordinates instead.')
+    setLocating(true)
     navigator.geolocation.getCurrentPosition(
-      (p) => drop(p.coords.latitude, p.coords.longitude),
-      () => notify('Location is blocked. Click the map or type coordinates instead.'),
+      (p) => { setLocating(false); dropHere(p.coords.latitude, p.coords.longitude) },
+      (e) => {
+        setLocating(false)
+        notify(e.code === 1
+          ? 'Location is blocked for this site. Allow it in your browser (and in your system settings on a Mac), or click the map instead.'
+          : e.code === 3
+            ? 'Finding your location took too long. Try again, or click the map or type coordinates instead.'
+            : "Your device couldn't find its location. Click the map or type coordinates instead.")
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     )
   }
   const addFiles = (files: FileList | null) => {
@@ -209,7 +228,7 @@ function AddFlow({ again }: { again: () => void }) {
             <div className="add-col">
               <h1>Where is the spot?</h1>
               <p>Click anywhere on the map to drop a pin. If you're on site, use your GPS for the exact spot. Dots show spots that are already listed.</p>
-              <button className="btn btn-outline gps" onClick={gps}><Locate size={18} /> Use my GPS</button>
+              <button className="btn btn-outline gps" onClick={gps} disabled={locating} aria-busy={locating}><Locate size={18} /> {locating ? 'Finding you…' : 'Use my GPS'}</button>
               <div className="coords">
                 <span>Latitude<output aria-label="Latitude">{pin ? pin[0].toFixed(4) : '—'}</output></span>
                 <span>Longitude<output aria-label="Longitude">{pin ? pin[1].toFixed(4) : '—'}</output></span>
@@ -220,7 +239,7 @@ function AddFlow({ again }: { again: () => void }) {
               </div>
             </div>
             <div className="add-map">
-              <SpotMap spots={listed} center={[origin.lat, origin.lng]} zoom={8} popup={false} controls={false} onMapClick={drop} pin={pin} />
+              <SpotMap spots={listed} center={view?.center ?? [origin.lat, origin.lng]} zoom={view?.zoom ?? 8} popup={false} controls={false} onMapClick={drop} pin={pin} />
               <span className="map-hint">Click the map to move the pin</span>
             </div>
           </>

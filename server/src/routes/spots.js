@@ -5,7 +5,8 @@ import { supabase } from '../db.js';
 import { ApiError } from '../errors.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { NEAREST_MAX_MI, editSpotSchema, fieldsFrom, newSpotSchema, pickNearest, toInsertRow, toUpdateRow } from '../spots/create.js';
-import { SPOT_KINDS, filterSpots, toDetail, toSummary } from '../spots/format.js';
+import { SPOT_KINDS, coverPhotos, filterSpots, toDetail, toSummary } from '../spots/format.js';
+import { PHOTO_BUCKET } from '../photos/format.js';
 import { findSpot } from '../spots/resolve.js';
 import { searchTerms, toMatch } from '../spots/search.js';
 import { deleteSpot } from '../deletion.js';
@@ -68,9 +69,15 @@ spotsRouter.get('/', async (req, res) => {
     max_bortle: maxBortle,
   });
   if (error) throw error;
+  const rows = savedIds ? data.filter((row) => savedIds.has(row.id)) : data;
+
+  // Any spot with a photo shows its first one on the list card.
+  const photos = await supabase.from('photos').select('spot_id, storage_path, caption').order('created_at', { ascending: true });
+  if (photos.error) throw photos.error;
+  const covers = coverPhotos(photos.data, (path) => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
 
   res.json(
-      filterSpots((savedIds ? data.filter((row) => savedIds.has(row.id)) : data).map(toSummary), {
+      filterSpots(rows.map((row) => toSummary(row, { coverPhoto: covers.get(row.id) })), {
         overnightParking: req.query.overnightParking === 'yes',
         cellService: req.query.cellService === 'yes',
         kinds,
