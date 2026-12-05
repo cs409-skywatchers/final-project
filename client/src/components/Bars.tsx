@@ -8,6 +8,7 @@ import { useSession } from '../state/session'
 import { useTheme } from '../state/theme'
 import { useParamUpdater } from '../lib/useParamUpdater'
 import { useIsMobile } from '../lib/useIsMobile'
+import { useGoBack } from '../lib/useGoBack'
 import { KIND_LABEL, spotPath } from '../lib/format'
 import { Back, Locate, Menu, Moon, Search, Spark, Sun, User } from './Icons'
 
@@ -79,7 +80,14 @@ export function AccountPill() {
 
 /** The floating round back button at the top left of the Spot, Photos, Review and Add pages. */
 export function BackButton({ to }: { to: string }) {
-  return <Link className="float-back" to={to} aria-label="Back"><Back size={20} /></Link>
+  const goBack = useGoBack()
+  // A link (so it can open in a new tab), but a plain click goes back to wherever the person was; `to` is the fallback.
+  return (
+    <Link className="float-back" to={to} aria-label="Back"
+      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); goBack(to) }}>
+      <Back size={20} />
+    </Link>
+  )
 }
 
 /** Spots whose name has every word typed, for the search bar; [] for coordinates, short text or a failed lookup. */

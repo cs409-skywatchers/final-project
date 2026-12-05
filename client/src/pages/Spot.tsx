@@ -6,6 +6,7 @@ import {
 import ConfirmDelete from '../components/ConfirmDelete'
 import Lightbox from '../components/Lightbox'
 import { photosOf } from '../lib/photos'
+import { useGoBack } from '../lib/useGoBack'
 import PhotoActions from '../components/PhotoActions'
 import NightArt from '../components/NightArt'
 import SoftImage from '../components/SoftImage'
@@ -31,6 +32,7 @@ export default function Spot() {
   const { origin } = useOrigin()
   const { member, saved, toggleSave, requireLogin, version, notify, refresh } = useSession()
   const navigate = useNavigate()
+  const goBack = useGoBack()
   const isMobile = useIsMobile()
   const [spot, setSpot] = useState<SpotDetail | null>(null)
   const [memberPhotos, setMemberPhotos] = useState<PhotosResponse | null>(null)
@@ -78,8 +80,8 @@ export default function Spot() {
 
   const ev = spot.evidence
   const writeReview = () => requireLogin(REVIEW_REASON, () => navigate(`${spotPath(id)}/review`))
-  const postUpdate = () => requireLogin(UPDATE_REASON, () => navigate(`${spotPath(id)}?modal=update`))
-  const editUpdate = (u: FieldUpdate) => navigate(`${spotPath(id)}?modal=update&edit=${encodeURIComponent(u.id)}`)
+  const postUpdate = () => requireLogin(UPDATE_REASON, () => navigate(`${spotPath(id)}?modal=update`, { replace: true }))
+  const editUpdate = (u: FieldUpdate) => navigate(`${spotPath(id)}?modal=update&edit=${encodeURIComponent(u.id)}`, { replace: true })
   const breaks = (url: string) => setBroken((l) => (l.includes(url) ? l : [...l, url]))
   /** A value nobody has reported yet invites a Member to add it. */
   const unknown = <button className="unknown" onClick={writeReview}>Unknown: been here? Let others know</button>
@@ -157,7 +159,8 @@ export default function Spot() {
         {isMobile ? (
           <div className="m-hero">
             <button className="m-hero-open" aria-label={`Open photo 1 of ${photos.length}`} disabled={!hero} onClick={() => open(0)}>{heroImage}</button>
-            <Link className="round" to="/" aria-label="All spots"><Back size={20} /></Link>
+            <Link className="round" to="/" aria-label="All spots"
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); goBack('/') }}><Back size={20} /></Link>
             <button className="round share" aria-label="Share" onClick={share}><Share size={20} /></button>
             <button className="round save" aria-pressed={isSaved} aria-label={isSaved ? 'Saved' : 'Save'} onClick={() => toggleSave(id)}>
               <Heart size={20} filled={isSaved} />
@@ -357,7 +360,7 @@ export default function Spot() {
                       prompt="Delete this spot and everything you posted on it? This can't be undone."
                       onConfirm={async () => {
                         await deleteSpot(id)
-                        navigate('/')
+                        navigate('/', { replace: true }) // the spot is gone, so Back should not return to it
                         refresh()
                         notify('Spot deleted')
                       }} />

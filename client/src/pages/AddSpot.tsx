@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
+import { useGoBack } from '../lib/useGoBack'
 import { createSpot, listSpots, uploadPhoto, type Answer, type Direction, type Hazard, type SpotSummary } from '../api'
 import { parseCoordinates } from '../api/geocode'
 import { ADD_REASON } from '../components/Bars'
@@ -75,7 +76,7 @@ export default function AddSpot() {
 
 function AddFlow({ again }: { again: () => void }) {
   const { params, patch } = useParamUpdater()
-  const navigate = useNavigate()
+  const goBack = useGoBack()
   const { origin } = useOrigin()
   const { requireLogin, notify } = useSession()
   const [pin, setPin] = useState<[number, number] | null>(null)
@@ -153,7 +154,7 @@ function AddFlow({ again }: { again: () => void }) {
   }
   // A Guest can fill the steps in; publishing asks them to log in first.
   const next = () => (step === 4 ? requireLogin(ADD_REASON, publish) : go(step + 1))
-  const back = () => (step === 1 ? navigate('/') : go(step - 1))
+  const back = () => (step === 1 ? goBack('/') : go(step - 1))
 
   const bar = !published && <p className="step-of">Step {step} of 4</p>
 

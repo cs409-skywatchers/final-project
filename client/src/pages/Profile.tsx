@@ -244,7 +244,7 @@ export default function Profile() {
         <div className="profile-account-row">
           <div>
             <b>Username</b>
-            <small>{member.username} · shows on your reviews, photos and field updates.</small>
+            <small>The name at the top of this page. It shows on your reviews, photos and field updates.</small>
           </div>
           <button type="button" className="btn btn-outline" onClick={() => patch({ modal: 'edit-username' })}>Change username</button>
         </div>
