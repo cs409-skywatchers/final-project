@@ -35,15 +35,18 @@ function AccountMenu() {
       {open && (
         <div className="menu" role="menu">
           {member ? (
-            <>
-              <p className="who">Signed in as {member.username}</p>
-              <button role="menuitem" onClick={pick(() => navigate('/?saved=1'))}>Saved spots</button>
-              <button role="menuitem" onClick={pick(logout)}>Log out</button>
-              <button role="menuitem" className="danger-link" onClick={pick(() => patch({ modal: 'delete-account' }))}>Delete account</button>
-            </>
+              <>
+                <p className="who">Signed in as {member.username}</p>
+                <button role="menuitem" onClick={pick(() => navigate('/profile'))}>Profile</button>
+                <button role="menuitem" onClick={pick(() => navigate('/?saved=1'))}>Saved spots</button>
+                <button role="menuitem" onClick={pick(logout)}>Log out</button>
+                <button role="menuitem" className="danger-link"
+                        onClick={pick(() => patch({modal: 'delete-account'}))}>Delete account
+                </button>
+              </>
           ) : (
-            <>
-              <button role="menuitem" onClick={pick(() => patch({ modal: 'login' }))}>Log in</button>
+              <>
+                <button role="menuitem" onClick={pick(() => patch({ modal: 'login' }))}>Log in</button>
               <button role="menuitem" onClick={pick(() => patch({ modal: 'signup' }))}>Sign up</button>
             </>
           )}

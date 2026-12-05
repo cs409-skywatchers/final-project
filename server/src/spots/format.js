@@ -153,3 +153,13 @@ export function toDetail(row, { reviews, fieldUpdates, heroPhoto, addedBy = null
     fieldUpdates: fieldUpdates.map((u) => toFieldUpdate(u, id)),
   };
 }
+
+/** A spots row (id, source_id, name, state, created_at) -> an item of GET /me/spots. */
+export function toMySpot(row) {
+  return { id: spotId(row), name: row.name, state: row.state ?? null, createdAt: row.created_at };
+}
+
+/** A reviews row with spots(id, source_id, name) embedded -> an item of GET /me/reviews: a Review plus spotName. */
+export function toMyReview(row) {
+  return { ...toReview(row, spotId(row.spots)), spotName: row.spots.name };
+}

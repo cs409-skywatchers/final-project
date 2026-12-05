@@ -7,6 +7,7 @@ import Photos from './pages/Photos'
 import Placeholder from './pages/Placeholder'
 import Review from './pages/Review'
 import Spot from './pages/Spot'
+import Profile from './pages/Profile'
 import { OriginProvider } from './state/origin'
 import { SessionProvider } from './state/session'
 import { ThemeProvider } from './state/theme'
@@ -25,6 +26,7 @@ export default function App() {
               <Route path="spots/:id/review" element={<Review />} />
               <Route path="spots/:id/edit" element={<EditSpot />} />
               <Route path="add" element={<AddSpot />} />
+              <Route path="profile" element={<Profile />} />
               <Route path="*" element={<Placeholder title="Page not found" text="That page does not exist." />} />
             </Route>
           </Routes>
