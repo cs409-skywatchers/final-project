@@ -98,10 +98,7 @@ export default function Profile() {
     <main className="profile">
       <header className="profile-head">
         <span className="avatar avatar-lg" aria-hidden="true">{member.username[0].toUpperCase()}</span>
-        <div>
-          <h1>{member.username}</h1>
-          <p>{member.email}</p>
-        </div>
+        <h1>{member.username}</h1>
       </header>
       {failed && <p className="form-error" role="alert">Could not load your profile. Try again in a moment.</p>}
 
@@ -247,6 +244,12 @@ export default function Profile() {
             <small>The name at the top of this page. It shows on your reviews, photos and field updates.</small>
           </div>
           <button type="button" className="btn btn-outline" onClick={() => patch({ modal: 'edit-username' })}>Change username</button>
+        </div>
+        <div className="profile-account-row">
+          <div>
+            <b>Email</b>
+            <small>{member.email} · used to log in, never shown to others.</small>
+          </div>
         </div>
         <div className="profile-account-row">
           <div>
