@@ -28,32 +28,18 @@ export function toRating(row, { categories = false } = {}) {
     : rating;
 }
 
-/**
- * photos rows (spot_id, kind, storage_path, caption, created_at, users(username)) -> Map of spot uuid -> the card photo:
- * the first night photo posted, or else the first daytime photo.
- */
+/** photos rows (spot_id, storage_path, caption), oldest first -> Map of spot uuid -> its first photo, for the list card. */
 export function coverPhotos(rows, urlFor) {
-  const best = new Map();
-  for (const row of rows) {
-    if (!row.storage_path) continue;
-    const current = best.get(row.spot_id);
-    const better = !current
-      || (row.kind === 'night' && current.kind !== 'night')
-      || (row.kind === current.kind && row.created_at < current.created_at);
-    if (better) best.set(row.spot_id, row);
-  }
   const covers = new Map();
-  for (const [id, row] of best) {
-    covers.set(id, {
-      url: urlFor(row.storage_path),
-      caption: row.caption || (row.kind === 'night' ? 'Night sky' : 'Daytime access'),
-      credit: row.users?.username ?? 'Former member',
-    });
+  for (const row of rows) {
+    if (row.storage_path && !covers.has(row.spot_id)) {
+      covers.set(row.spot_id, { url: urlFor(row.storage_path), caption: row.caption ?? '', credit: '' });
+    }
   }
   return covers;
 }
 
-/** A list_spots / get_spot row -> SpotSummary. `coverPhoto` is the Member photo the list card shows, when there is one. */
+/** A list_spots / get_spot row -> SpotSummary. `coverPhoto` is the first photo posted there, when there is one. */
 export function toSummary(row, { fullEvidence = false, coverPhoto = null } = {}) {
   const evidence = fullEvidence ? row.catalogue_evidence : listEvidence(row.catalogue_evidence);
   return {

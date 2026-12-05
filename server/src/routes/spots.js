@@ -71,17 +71,10 @@ spotsRouter.get('/', async (req, res) => {
   if (error) throw error;
   const rows = savedIds ? data.filter((row) => savedIds.has(row.id)) : data;
 
-  // Member-added spots have no catalogue photo, so their card shows one a Member posted there.
-  const memberIds = rows.filter((row) => row.source_id == null).map((row) => row.id);
-  let covers = new Map();
-  if (memberIds.length) {
-    const photos = await supabase
-      .from('photos')
-      .select('spot_id, kind, storage_path, caption, created_at, users(username)')
-      .in('spot_id', memberIds);
-    if (photos.error) throw photos.error;
-    covers = coverPhotos(photos.data, (path) => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
-  }
+  // Any spot with a photo shows its first one on the list card.
+  const photos = await supabase.from('photos').select('spot_id, storage_path, caption').order('created_at', { ascending: true });
+  if (photos.error) throw photos.error;
+  const covers = coverPhotos(photos.data, (path) => supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl);
 
   res.json(
       filterSpots(rows.map((row) => toSummary(row, { coverPhoto: covers.get(row.id) })), {

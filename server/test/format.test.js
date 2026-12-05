@@ -154,17 +154,14 @@ test('lists carry a light catalogue evidence; detail carries all of it', () => {
   assert.deepEqual(detail, evidence);
 });
 
-test('coverPhotos picks the first night photo, else the first daytime one, per spot', () => {
+test('coverPhotos keeps the first photo per spot and skips ones with no file', () => {
   const rows = [
-    { spot_id: 'a', kind: 'daytime', storage_path: 'a/1.jpg', caption: 'Gate', created_at: '2026-01-01', users: { username: 'kim' } },
-    { spot_id: 'a', kind: 'night', storage_path: 'a/3.jpg', caption: '', created_at: '2026-03-01', users: { username: 'lee' } },
-    { spot_id: 'a', kind: 'night', storage_path: 'a/2.jpg', caption: 'Core', created_at: '2026-02-01', users: null },
-    { spot_id: 'b', kind: 'daytime', storage_path: 'b/2.jpg', caption: '', created_at: '2026-02-01', users: { username: 'kim' } },
-    { spot_id: 'b', kind: 'daytime', storage_path: 'b/1.jpg', caption: 'Lot', created_at: '2026-01-01', users: { username: 'kim' } },
-    { spot_id: 'c', kind: 'night', storage_path: null, caption: '', created_at: '2026-01-01', users: null },
+    { spot_id: 'a', storage_path: 'a/1.jpg', caption: 'Gate' },
+    { spot_id: 'a', storage_path: 'a/2.jpg', caption: 'Core' },
+    { spot_id: 'b', storage_path: null, caption: null },
+    { spot_id: 'b', storage_path: 'b/1.jpg', caption: null },
   ];
   const covers = coverPhotos(rows, (p) => `https://x/${p}`);
-  assert.deepEqual(covers.get('a'), { url: 'https://x/a/2.jpg', caption: 'Core', credit: 'Former member' });
-  assert.deepEqual(covers.get('b'), { url: 'https://x/b/1.jpg', caption: 'Lot', credit: 'kim' });
-  assert.equal(covers.has('c'), false);
+  assert.deepEqual(covers.get('a'), { url: 'https://x/a/1.jpg', caption: 'Gate', credit: '' });
+  assert.deepEqual(covers.get('b'), { url: 'https://x/b/1.jpg', caption: '', credit: '' });
 });

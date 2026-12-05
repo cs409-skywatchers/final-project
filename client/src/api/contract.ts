@@ -110,7 +110,7 @@ export interface SpotSummary {
   distanceMi: number
   /** null when the Spot has no Reviews. */
   rating: { average: number; count: number } | null
-  /** Member-added spots: the photo the list card shows (the first night photo, else the first daytime one). */
+  /** The first photo posted at the Spot, shown on its list card; absent when it has none. */
   coverPhoto?: { url: string; caption: string; credit: string }
 }
 

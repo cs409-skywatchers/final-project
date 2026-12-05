@@ -48,6 +48,8 @@ function ratingsFor(id: string): { stars: [number, number, number]; count: numbe
 
 export function summarize(s: RawSpot, origin: { lat: number; lng: number }, full = false): SpotSummary {
   const { stars: [acc, dark, safe], count } = ratingsFor(s.id)
+  // The first photo posted here, the same as the server's coverPhoto.
+  const first = db.photos.all().filter((p) => p.spotId === s.id && p.url).sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0]
   return {
     id: s.id, name: s.name, lat: s.lat, lng: s.lng, state: s.state, kind: s.kind,
     evidence: full ? s.evidence : listEvidence(s.evidence),
@@ -57,6 +59,7 @@ export function summarize(s: RawSpot, origin: { lat: number; lng: number }, full
     free: s.free ? true : null,
     distanceMi: Math.round(miles(origin.lat, origin.lng, s.lat, s.lng)),
     rating: count ? { average: avg((acc + dark + safe) / 3), count } : null,
+    ...(first && { coverPhoto: { url: first.url!, caption: first.caption ?? '', credit: '' } }),
   }
 }
 
