@@ -163,3 +163,8 @@ export function toMySpot(row) {
 export function toMyReview(row) {
   return { ...toReview(row, spotId(row.spots)), spotName: row.spots.name };
 }
+
+/** A status_updates row with spots(id, source_id, name) embedded -> an item of GET /me/field-updates: a Field update plus spotName. */
+export function toMyFieldUpdate(row) {
+  return { ...toFieldUpdate(row, spotId(row.spots)), spotName: row.spots.name };
+}

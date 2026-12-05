@@ -256,6 +256,10 @@ export interface SavedResponse { spotIds: string[] }
 export interface MySpot { id: string; name: string; state: string | null; createdAt: string }
 /** GET /me/reviews → MyReview[] (the caller's Reviews, newest first): a Review plus the name of its Spot. */
 export interface MyReview extends Review { spotName: string }
+/** GET /me/field-updates → MyFieldUpdate[] (the caller's Field updates, newest first), each with the name of its Spot. */
+export interface MyFieldUpdate extends FieldUpdate { spotName: string }
+/** GET /me/photos → MyPhoto[] (the caller's Photos, newest first), each with the name of its Spot. */
+export interface MyPhoto extends Photo { spotName: string }
 
 /** GET /spots/:id/reviews → Review[] (all, newest first). */
 /** POST /spots/:id/reviews → 201 Review; 409 if the Member already reviewed this Spot. */

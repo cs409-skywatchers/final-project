@@ -1,7 +1,7 @@
 import { request } from './client'
 import type {
   AuthResponse, DeleteAccountRequest, EditSpotRequest, FieldUpdate, FieldUpdateRequest, ListSpotsQuery, ListSpotsResponse, LoginRequest, Member,
-  NewSpotRequest, Photo, PhotoEditRequest, PhotosResponse, SearchSpotsResponse, Review, ReviewRequest, SavedResponse, SignupRequest, SpotDetail, SpotSummary, MyReview, MySpot
+  NewSpotRequest, Photo, PhotoEditRequest, PhotosResponse, SearchSpotsResponse, Review, ReviewRequest, SavedResponse, SignupRequest, SpotDetail, SpotSummary, MyFieldUpdate, MyPhoto, MyReview, MySpot
 } from './contract'
 
 export { ApiError, getToken, setToken } from './client'
@@ -25,6 +25,8 @@ export const unsaveSpot = (id: string) => request<void>(`/me/saved/${encodeURICo
 
 export const listMySpots = () => request<MySpot[]>('/me/spots')
 export const listMyReviews = () => request<MyReview[]>('/me/reviews')
+export const listMyFieldUpdates = () => request<MyFieldUpdate[]>('/me/field-updates')
+export const listMyPhotos = () => request<MyPhoto[]>('/me/photos')
 export const listReviews = (id: string) => request<Review[]>(`${sp(id)}/reviews`)
 export const createReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews`, { method: 'POST', body })
 export const editReview = (id: string, body: ReviewRequest) => request<Review>(`${sp(id)}/reviews/mine`, { method: 'PUT', body })

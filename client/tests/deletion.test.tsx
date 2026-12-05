@@ -137,8 +137,10 @@ describe('Deleting', () => {
     await createReview('atlas:233496', STARS)
     const { user } = renderApp(SPOT)
 
+    // Account settings live on the profile.
     await user.click(await screen.findByRole('button', { name: 'Account menu' }))
-    await user.click(await screen.findByRole('menuitem', { name: 'Delete account' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Your profile' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }))
     const dialog = await screen.findByRole('dialog')
     await user.type(within(dialog).getByLabelText('Password'), 'wrong-password')
     await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
@@ -149,9 +151,10 @@ describe('Deleting', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Delete account' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Your account was deleted')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(await screen.findByRole('button', { name: 'Write a review' })).toBeVisible()
-    expect(screen.queryByText('Dark.')).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull()) // home, not a Log in prompt
+    expect(await screen.findByRole('heading', { name: /Darkest first/ })).toBeVisible()
+    const { listReviews } = await import('../src/api')
+    expect((await listReviews('atlas:233496')).some((r) => r.text === 'Dark.')).toBe(false)
 
     const { getSpot, getToken } = await import('../src/api')
     expect(getToken()).toBeNull()
