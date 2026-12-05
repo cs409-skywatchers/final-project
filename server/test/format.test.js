@@ -1,7 +1,7 @@
 // npm test  (Node's built-in test runner; no database needed)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cameraSettings, filterSpots, toDetail, toSummary } from '../src/spots/format.js';
+import { cameraSettings, filterSpots, toDetail, toSummary, coverPhotos } from '../src/spots/format.js';
 
 const row = {
   id: '29e41a25-a9c5-4f0f-989a-2dfe2c40f2cb',
@@ -152,4 +152,19 @@ test('lists carry a light catalogue evidence; detail carries all of it', () => {
   assert.equal(listed.notes, undefined);
   const detail = toDetail({ ...row, catalogue_evidence: evidence }, { reviews: [], fieldUpdates: [], heroPhoto: null }).evidence;
   assert.deepEqual(detail, evidence);
+});
+
+test('coverPhotos picks the first night photo, else the first daytime one, per spot', () => {
+  const rows = [
+    { spot_id: 'a', kind: 'daytime', storage_path: 'a/1.jpg', caption: 'Gate', created_at: '2026-01-01', users: { username: 'kim' } },
+    { spot_id: 'a', kind: 'night', storage_path: 'a/3.jpg', caption: '', created_at: '2026-03-01', users: { username: 'lee' } },
+    { spot_id: 'a', kind: 'night', storage_path: 'a/2.jpg', caption: 'Core', created_at: '2026-02-01', users: null },
+    { spot_id: 'b', kind: 'daytime', storage_path: 'b/2.jpg', caption: '', created_at: '2026-02-01', users: { username: 'kim' } },
+    { spot_id: 'b', kind: 'daytime', storage_path: 'b/1.jpg', caption: 'Lot', created_at: '2026-01-01', users: { username: 'kim' } },
+    { spot_id: 'c', kind: 'night', storage_path: null, caption: '', created_at: '2026-01-01', users: null },
+  ];
+  const covers = coverPhotos(rows, (p) => `https://x/${p}`);
+  assert.deepEqual(covers.get('a'), { url: 'https://x/a/2.jpg', caption: 'Core', credit: 'Former member' });
+  assert.deepEqual(covers.get('b'), { url: 'https://x/b/1.jpg', caption: 'Lot', credit: 'kim' });
+  assert.equal(covers.has('c'), false);
 });

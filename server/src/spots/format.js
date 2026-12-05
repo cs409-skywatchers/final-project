@@ -28,8 +28,33 @@ export function toRating(row, { categories = false } = {}) {
     : rating;
 }
 
-/** A list_spots / get_spot row -> SpotSummary. */
-export function toSummary(row, { fullEvidence = false } = {}) {
+/**
+ * photos rows (spot_id, kind, storage_path, caption, created_at, users(username)) -> Map of spot uuid -> the card photo:
+ * the first night photo posted, or else the first daytime photo.
+ */
+export function coverPhotos(rows, urlFor) {
+  const best = new Map();
+  for (const row of rows) {
+    if (!row.storage_path) continue;
+    const current = best.get(row.spot_id);
+    const better = !current
+      || (row.kind === 'night' && current.kind !== 'night')
+      || (row.kind === current.kind && row.created_at < current.created_at);
+    if (better) best.set(row.spot_id, row);
+  }
+  const covers = new Map();
+  for (const [id, row] of best) {
+    covers.set(id, {
+      url: urlFor(row.storage_path),
+      caption: row.caption || (row.kind === 'night' ? 'Night sky' : 'Daytime access'),
+      credit: row.users?.username ?? 'Former member',
+    });
+  }
+  return covers;
+}
+
+/** A list_spots / get_spot row -> SpotSummary. `coverPhoto` is the Member photo the list card shows, when there is one. */
+export function toSummary(row, { fullEvidence = false, coverPhoto = null } = {}) {
   const evidence = fullEvidence ? row.catalogue_evidence : listEvidence(row.catalogue_evidence);
   return {
     ...(evidence && { evidence }),
@@ -46,6 +71,7 @@ export function toSummary(row, { fullEvidence = false } = {}) {
     free: toFree(row.entrance_fee),
     distanceMi: Math.round(row.distance_m / METERS_PER_MILE),
     rating: toRating(row),
+    ...(coverPhoto && { coverPhoto }),
   };
 }
 

@@ -14,7 +14,9 @@ export default function SpotCard({ spot, onHover, highlighted, index = 0 }: { sp
     <li data-spot-id={spot.id} className={highlighted ? 'card is-hover' : 'card'} style={{ '--i': Math.min(index, 8) } as React.CSSProperties} onMouseEnter={() => onHover?.(spot.id)} onMouseLeave={() => onHover?.(null)} onFocus={() => onHover?.(spot.id)} onBlur={() => onHover?.(null)}>
       <Link className="card-link" to={spotPath(spot.id)}>
         <span className="card-media">
-          {spot.kind === 'campground' ? <CampgroundPreview key={spot.id} spot={spot} /> : <NightArt seed={spot.id} />}
+          {spot.kind === 'campground' || spot.kind === 'member_spot'
+            ? <CampgroundPreview key={spot.id} spot={spot} preferred={spot.coverPhoto} />
+            : <NightArt seed={spot.id} />}
           {spot.rating && spot.rating.average >= 4.6 && <span className="badge">Community favorite</span>}
         </span>
         <span className="card-body">
