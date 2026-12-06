@@ -5,14 +5,14 @@
     "ridbFacility": 3112,
     "ridbCampsite": 63,
     "aerial": 1977,
-    "ridbCheckedDate": "2026-12-05",
+    "ridbCheckedDate": "2026-12-06",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-05",
+    "sourcesChecked": "2026-12-06",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -40,12 +40,12 @@
         "etag": "f22f98824d61cd039c2cd57d3dea69b8"
       }
     ],
-    "modeledSpots": 3720,
+    "modeledSpots": 3718,
     "measuredSpots": 858,
-    "modeledOrMeasuredSpots": 3747,
-    "anyPositiveEvidenceSpots": 3753,
+    "modeledOrMeasuredSpots": 3745,
+    "anyPositiveEvidenceSpots": 3751,
     "spotsByCarrier": {
-      "AT&T": 3056,
+      "AT&T": 3054,
       "Apalachian Wireless": 16,
       "Arctic Slope Telephone Association Cooperative Inc": 1,
       "CSpire Wireless": 41,
@@ -69,26 +69,26 @@
       "Snake River Wireless": 4,
       "Southern Linc": 64,
       "Standing Rock Telecom": 2,
-      "T-Mobile": 1992,
+      "T-Mobile": 1989,
       "UNITED STATES CELLULAR CORPORATION": 248,
       "Union Telephone Company": 79,
       "United Wireless Communications, Inc.": 1,
       "VTel Wireless Inc": 3,
-      "Verizon": 2884,
+      "Verizon": 2881,
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-05T02:02:07+00:00",
-  "campgroundSourceDate": "2026-12-04",
+  "builtAt": "2026-12-06T01:10:19+00:00",
+  "campgroundSourceDate": "2026-12-05",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-12-04",
+  "nasaProviderDefaultDate": "2026-12-05",
   "sources": {
-    "campgroundsRevision": "2510013d5ae2ef14257df7a645ef40092ab513e1",
+    "campgroundsRevision": "774707e3419d3f6716927a29e4295cc1feb103e6",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-05",
+    "npsFetchedDate": "2026-12-06",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
@@ -174,8 +174,8 @@
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "d2e5e2204401709c5cbe0f737ba3bdd5e685d3681080e34c1f000610dcd6f944",
-    "spots.geojson": "4d22fe31717e7ada3d4a1e87693ebc9c9581427c432f6c9cabfce36794814bf4",
-    "spots.ndjson": "8aa18a3f6be1a699e4baeffd5147e53c9b6e0d3f38890ca6065f7d0b86d1f5cf"
+    "layers.json": "6f0181949c12ce680fa6c0a0c33264e43f03f9687d16ca1d40c0e78d62c87394",
+    "spots.geojson": "72baa1860c5f744298fc0febe9c5579141f7f7a1edcfe3ba7c3be24efe6acb72",
+    "spots.ndjson": "e2c493a075b04e5ce713d88deec93c762661a660f2c54773c0cca4e9ddb198e4"
   }
 }
