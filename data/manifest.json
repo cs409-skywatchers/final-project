@@ -2,17 +2,17 @@
   "schemaVersion": 3,
   "campgroundPhotos": {
     "nps": 517,
-    "ridbFacility": 3112,
-    "ridbCampsite": 63,
+    "ridbFacility": 3113,
+    "ridbCampsite": 64,
     "aerial": 1977,
-    "ridbCheckedDate": "2026-12-09",
+    "ridbCheckedDate": "2026-12-10",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-09",
+    "sourcesChecked": "2026-12-10",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -40,16 +40,16 @@
         "etag": "f22f98824d61cd039c2cd57d3dea69b8"
       }
     ],
-    "modeledSpots": 3718,
+    "modeledSpots": 3720,
     "measuredSpots": 858,
-    "modeledOrMeasuredSpots": 3745,
-    "anyPositiveEvidenceSpots": 3751,
+    "modeledOrMeasuredSpots": 3747,
+    "anyPositiveEvidenceSpots": 3753,
     "spotsByCarrier": {
-      "AT&T": 3054,
+      "AT&T": 3056,
       "Apalachian Wireless": 16,
       "Arctic Slope Telephone Association Cooperative Inc": 1,
       "CSpire Wireless": 41,
-      "Choice Wireless": 73,
+      "Choice Wireless": 74,
       "Copper Valley Wireless": 2,
       "Cordova Wireless Communications LLC": 1,
       "Cross Valliant Cellular Partnership": 5,
@@ -74,21 +74,21 @@
       "Union Telephone Company": 79,
       "United Wireless Communications, Inc.": 1,
       "VTel Wireless Inc": 3,
-      "Verizon": 2881,
+      "Verizon": 2883,
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-09T04:17:34+00:00",
-  "campgroundSourceDate": "2026-12-08",
+  "builtAt": "2026-12-10T08:33:35+00:00",
+  "campgroundSourceDate": "2026-12-10",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-12-08",
+  "nasaProviderDefaultDate": "2026-12-10",
   "sources": {
-    "campgroundsRevision": "4b8f8ee182cf64896e2b5a3a4e5bcd4b070176a2",
+    "campgroundsRevision": "89a104aaa076a2f92dbf3ae60fe2427501120d61",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-09",
+    "npsFetchedDate": "2026-12-10",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
@@ -98,7 +98,7 @@
     "pagesRead": 16,
     "unavailable": []
   },
-  "locationCount": 6408,
+  "locationCount": 6410,
   "stateCount": 50,
   "locationsByState": {
     "AK": 99,
@@ -106,7 +106,7 @@
     "AR": 140,
     "AZ": 246,
     "CA": 1080,
-    "CO": 408,
+    "CO": 409,
     "CT": 87,
     "DE": 15,
     "FL": 71,
@@ -144,7 +144,7 @@
     "SD": 41,
     "TN": 73,
     "TX": 153,
-    "UT": 374,
+    "UT": 375,
     "VA": 103,
     "VT": 12,
     "WA": 345,
@@ -154,19 +154,19 @@
   },
   "cityReferenceCount": 3408,
   "byType": {
-    "campground": 5669,
+    "campground": 5671,
     "state_park_reference": 172,
     "parking_lot": 567
   },
   "cellByStatus": {
-    "unknown": 5902,
+    "unknown": 5904,
     "reported_limited": 60,
     "reported_yes": 103,
     "reported_conditional": 31,
     "reported_no": 312
   },
   "parkingByStatus": {
-    "unknown": 6349,
+    "unknown": 6351,
     "operator_restriction": 59
   },
   "observingParkingCount": 1,
@@ -174,8 +174,8 @@
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "b5f777a3b2e7099a5c0b812b0d88b7fc51c3ba154b1b0aa4ab099e9e0529260b",
-    "spots.geojson": "72baa1860c5f744298fc0febe9c5579141f7f7a1edcfe3ba7c3be24efe6acb72",
-    "spots.ndjson": "91e856b2558edd15f9305952b978c51dbb5a97e0b9b5c24ec9b7e89a91cf77b1"
+    "layers.json": "aa0c350c41503f586da106996d954387d2c63ddc621d58c78fdc4ff8d6ce9771",
+    "spots.geojson": "3c2156a305581bdcb07501029a7e31ff6331552b543aa60e702c16a2268c5032",
+    "spots.ndjson": "f9223d3fb584e7920df8cf1e092c541253945af9916817f775d2c531f5ac9c7d"
   }
 }

@@ -11,7 +11,7 @@
     "source": "NASA GIBS / NOAA-20 VIIRS Black Marble (VJ146A1)",
     "measurement": "Daily top-of-atmosphere nighttime radiance, satellite view",
     "cadence": "daily",
-    "providerDefaultDate": "2026-12-08",
+    "providerDefaultDate": "2026-12-10",
     "layer": "VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance",
     "capabilities": "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml",
     "wmsGetMap": "https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=VIIRS_NOAA20_DayNightBand_At_Sensor_Radiance&STYLES=&SRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=TRUE&WIDTH=256&HEIGHT=256&BBOX={bbox-epsg-3857}",
