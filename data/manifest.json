@@ -5,14 +5,14 @@
     "ridbFacility": 3113,
     "ridbCampsite": 64,
     "aerial": 1977,
-    "ridbCheckedDate": "2026-12-10",
+    "ridbCheckedDate": "2026-12-11",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-10",
+    "sourcesChecked": "2026-12-11",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -78,17 +78,17 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-10T08:33:35+00:00",
-  "campgroundSourceDate": "2026-12-10",
+  "builtAt": "2026-12-11T09:51:03+00:00",
+  "campgroundSourceDate": "2026-12-11",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
   "nasaProviderDefaultDate": "2026-12-10",
   "sources": {
-    "campgroundsRevision": "89a104aaa076a2f92dbf3ae60fe2427501120d61",
+    "campgroundsRevision": "1d9b9fef008ddc2725f94950b5c1a7a0f8303e74",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-10",
+    "npsFetchedDate": "2026-12-11",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
@@ -176,6 +176,6 @@
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
     "layers.json": "aa0c350c41503f586da106996d954387d2c63ddc621d58c78fdc4ff8d6ce9771",
     "spots.geojson": "3c2156a305581bdcb07501029a7e31ff6331552b543aa60e702c16a2268c5032",
-    "spots.ndjson": "f9223d3fb584e7920df8cf1e092c541253945af9916817f775d2c531f5ac9c7d"
+    "spots.ndjson": "e8844266e8f797fb350b97f51a6bbf1b818934a91dad9ea2c14ed341dc84a901"
   }
 }
