@@ -2,17 +2,17 @@
   "schemaVersion": 3,
   "campgroundPhotos": {
     "nps": 517,
-    "ridbFacility": 3113,
-    "ridbCampsite": 64,
+    "ridbFacility": 3114,
+    "ridbCampsite": 63,
     "aerial": 1977,
-    "ridbCheckedDate": "2026-12-14",
+    "ridbCheckedDate": "2026-12-15",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-14",
+    "sourcesChecked": "2026-12-15",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -78,23 +78,18 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-14T08:47:35+00:00",
-  "campgroundSourceDate": "2026-12-12",
+  "builtAt": "2026-12-15T14:48:48+00:00",
+  "campgroundSourceDate": "2026-12-15",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-12-14",
+  "nasaProviderDefaultDate": "2026-12-15",
   "sources": {
-    "campgroundsRevision": "56f99138657ca5316c7f8289a4d7dd47e352cfbe",
+    "campgroundsRevision": "82e015d4c74201882aea571819f02be30f418f97",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-14",
-    "observingGuideErrors": [
-      {
-        "source": "https://www.nps.gov/indu/stargazing.htm",
-        "reason": "The read operation timed out"
-      }
-    ],
+    "npsFetchedDate": "2026-12-15",
+    "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
     "excludedOutsideReportedStateAfterJoin": 20
@@ -174,13 +169,13 @@
     "unknown": 6351,
     "operator_restriction": 59
   },
-  "observingParkingCount": 0,
+  "observingParkingCount": 1,
   "sha256": {
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "ba8a70011c93a2f2f9b62b05438b1f12c6f8dd251a83e627ec0964ff81f3b3fa",
-    "spots.geojson": "12e7e594d8ca60edbca1c73efbeb43ecc3b3318b8b08259df6d27ae0fdc199aa",
-    "spots.ndjson": "f70e43262b827ab536406754d7f0edabade20876cb4830632fdd912de217c084"
+    "layers.json": "49f003df82f337daa03766415067d0de8078f4fff4f1d612615e76879cb54c30",
+    "spots.geojson": "beb7b073a959e734ac2a04d3705301d9ffec076705ddf4a2716efac27fdbe3df",
+    "spots.ndjson": "75e3e961ace82fee3162cfcce62a37fe2774b1240f9cf73dc179dc27751a88cd"
   }
 }
