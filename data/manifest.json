@@ -5,14 +5,14 @@
     "ridbFacility": 3115,
     "ridbCampsite": 63,
     "aerial": 1976,
-    "ridbCheckedDate": "2026-12-16",
+    "ridbCheckedDate": "2026-12-17",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-16",
+    "sourcesChecked": "2026-12-17",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -78,7 +78,7 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-16T08:59:17+00:00",
+  "builtAt": "2026-12-17T01:00:40+00:00",
   "campgroundSourceDate": "2026-12-16",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
@@ -88,7 +88,7 @@
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-16",
+    "npsFetchedDate": "2026-12-17",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
