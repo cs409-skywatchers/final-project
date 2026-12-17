@@ -78,13 +78,13 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-17T01:00:40+00:00",
-  "campgroundSourceDate": "2026-12-16",
+  "builtAt": "2026-12-17T23:00:38+00:00",
+  "campgroundSourceDate": "2026-12-17",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-12-16",
+  "nasaProviderDefaultDate": "2026-12-17",
   "sources": {
-    "campgroundsRevision": "059527ea4fce4cf62a46d08a35415caf400b5b00",
+    "campgroundsRevision": "0b150152c8350498af95676917150868948162a0",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
@@ -174,8 +174,8 @@
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "6d624a94a3dbd4ebd102608bec9f853551e879779d5158a755d178d1ff5a0a5d",
+    "layers.json": "1f606bf788bc1ff03a4e5656375403621d48f83fc734f5f3273d94f28359f10a",
     "spots.geojson": "585afde9f4df446a4504e3049512ab3460b7540c18542ff6c32c6a9af6204581",
-    "spots.ndjson": "7b850d3b9c69e39b49d2cea0bf91039fee21b35930439eaf60aae615940a6783"
+    "spots.ndjson": "27621e2d5d3a3a9443370aa2d612b70df9b4629716d22a5375e19ed27bb1c573"
   }
 }
