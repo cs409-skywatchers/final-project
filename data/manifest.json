@@ -5,14 +5,14 @@
     "ridbFacility": 3115,
     "ridbCampsite": 63,
     "aerial": 1976,
-    "ridbCheckedDate": "2026-12-19",
+    "ridbCheckedDate": "2026-12-20",
     "ridbMode": "verified"
   },
   "cellEvidence": {
     "fccSource": "https://services.arcgis.com/jIL9msH9OI208GCb/arcgis/rest/services/FCC_Mobile_Broadband_Data_Collection/FeatureServer/1",
     "fccLayerEdited": "2025-11-24",
     "h3Resolution": 9,
-    "sourcesChecked": "2026-12-19",
+    "sourcesChecked": "2026-12-20",
     "ooklaSource": "https://registry.opendata.aws/speedtest-global-performance/",
     "ooklaZoom": 16,
     "ooklaLicense": "CC BY-NC-SA 4.0",
@@ -78,17 +78,17 @@
       "Viaero Wireless": 8
     }
   },
-  "builtAt": "2026-12-19T22:29:47+00:00",
-  "campgroundSourceDate": "2026-12-19",
+  "builtAt": "2026-12-20T22:43:20+00:00",
+  "campgroundSourceDate": "2026-12-20",
   "skyglowAtlasYear": 2025,
   "npsApi": "live_api",
-  "nasaProviderDefaultDate": "2026-12-19",
+  "nasaProviderDefaultDate": "2026-12-20",
   "sources": {
-    "campgroundsRevision": "2fe8218507276eda60c4b10601071ed2abf04337",
+    "campgroundsRevision": "202e763290bb91bef6b77ee7a599523ee78d4b32",
     "citiesRevision": "e9afd6a75709df79ce9c3d1332eac2c4b5937477",
     "mode": "live",
     "nasaDateStatus": "verified",
-    "npsFetchedDate": "2026-12-19",
+    "npsFetchedDate": "2026-12-20",
     "observingGuideErrors": [],
     "npsCampgroundRecords": 665,
     "npsParkingLotRecords": 610,
@@ -174,8 +174,8 @@
     "bortle-alaska.png": "25eccdf3ff0282ffe110375998db8567bf3577e1c7b7b67352ad4840b727a224",
     "bortle-hawaii.png": "b3578c508a7aa073ac1fa6053da367c54e3a2f49a70b70c54443245b9d0ee336",
     "bortle-lower48.png": "3836b80fdba0d52975b306befaff9aae34506c8e5a8ad995c368bb8ae975ef5e",
-    "layers.json": "d7ee2a073653ff64ac87a48167c5485e50f8f005427f81a5f27a1c009108e073",
-    "spots.geojson": "a53af5a380e3bc5d0846dbe527e09dd99ff4eea7bd9f389e4341b8c94f99c991",
-    "spots.ndjson": "af048b32ed9fe200a857b164a1311b999a60e5e628d968071124ef2ebddb5262"
+    "layers.json": "5700dbc326980f047756f97f453fcabffabb0c68be960e172b50035a18e44778",
+    "spots.geojson": "1aef3c4ed6d6535f5e5b5748e02bdf9032bf104e2aaa91bd096ef69859902bea",
+    "spots.ndjson": "e95f82b46842ba825d2593ccebdc5f311f04d8be7ba0bcd41944c8023b13c62f"
   }
 }
